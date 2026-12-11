@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { LandingPage } from './pages/LandingPage';
 import { EventsPage } from './pages/EventsPage';
+import { BookEventPage } from './pages/BookEventPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { AdminPage } from './pages/AdminPage';
 
@@ -32,6 +33,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <EventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id/book"
+            element={
+              <ProtectedRoute>
+                <BookEventPage />
               </ProtectedRoute>
             }
           />
