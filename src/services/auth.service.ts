@@ -1,11 +1,15 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import {
   BadRequestError,
   ConflictError,
   UnauthorizedError,
 } from '../errors/app-error.js';
-import type { UserRepository, UserRole } from '../repositories/user.repository.js';
+import type {
+  UserRecord,
+  UserRepository,
+  UserRole,
+} from '../repositories/user.repository.js';
+import type { TokenService } from './token.service.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
@@ -34,25 +38,40 @@ export interface LoginResult {
   user: PublicUser;
 }
 
+function normalizeEmail(rawEmail: unknown): string {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (!EMAIL_REGEX.test(email)) {
+    throw new BadRequestError('Valid email is required');
+  }
+  return email;
+}
+
+function toPublicUser(user: UserRecord): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+}
+
 /**
  * Application service encapsulating user authentication and registration rules.
  */
 export class AuthService {
-  constructor(private readonly userRepository: UserRepository) {}
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly tokenService: TokenService
+  ) {}
 
   async register(input: RegisterInput): Promise<PublicUser> {
     const name = typeof input.name === 'string' ? input.name.trim() : '';
-    const email =
-      typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
-    const password = input.password;
-
     if (!name) {
       throw new BadRequestError('Name is required');
     }
 
-    if (!EMAIL_REGEX.test(email)) {
-      throw new BadRequestError('Valid email is required');
-    }
+    const email = normalizeEmail(input.email);
+    const password = input.password;
 
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
       throw new BadRequestError(
@@ -74,22 +93,12 @@ export class AuthService {
       role: 'user',
     });
 
-    return {
-      id: created.id,
-      name: created.name,
-      email: created.email,
-      role: created.role,
-    };
+    return toPublicUser(created);
   }
 
   async login(input: LoginInput): Promise<LoginResult> {
-    const email =
-      typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const email = normalizeEmail(input.email);
     const password = input.password;
-
-    if (!EMAIL_REGEX.test(email)) {
-      throw new BadRequestError('Valid email is required');
-    }
 
     if (typeof password !== 'string' || password.length === 0) {
       throw new BadRequestError('Password is required');
@@ -105,21 +114,15 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const jwtSecret = process.env.JWT_SECRET ?? 'dev-jwt-secret';
-    const token = jwt.sign(
-      { sub: user.id, email: user.email, role: user.role },
-      jwtSecret,
-      { expiresIn: '1h' }
-    );
+    const token = this.tokenService.sign({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
 
     return {
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
+      user: toPublicUser(user),
     };
   }
 }
