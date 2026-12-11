@@ -1,11 +1,29 @@
-import { BadRequestError, ConflictError } from '../errors/app-error.js';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from '../errors/app-error.js';
 import type {
   EventRecord,
   EventRepository,
   EventSearchFilters,
+  UpdateEventData,
 } from '../repositories/event.repository.js';
 
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+
 export interface CreateEventInput {
+  code?: unknown;
+  title?: unknown;
+  description?: unknown;
+  venue?: unknown;
+  category?: unknown;
+  startTime?: unknown;
+  totalSeats?: unknown;
+  price?: unknown;
+}
+
+export interface UpdateEventInput {
   code?: unknown;
   title?: unknown;
   description?: unknown;
@@ -96,6 +114,12 @@ function parseFutureDate(raw: unknown): Date {
   return startTime;
 }
 
+function assertValidEventId(id: string): void {
+  if (!OBJECT_ID_REGEX.test(id)) {
+    throw new BadRequestError('Invalid event id');
+  }
+}
+
 /**
  * Application service encapsulating event management rules.
  */
@@ -181,5 +205,117 @@ export class EventService {
 
     const events = await this.eventRepository.search(filters);
     return events.map(toPublicEvent);
+  }
+
+  async updateEvent(id: string, input: UpdateEventInput): Promise<PublicEvent> {
+    assertValidEventId(id);
+
+    const updateData: UpdateEventData = {};
+
+    if (input.code !== undefined) {
+      const code = trimOptional(input.code)?.toUpperCase();
+      if (!code) {
+        throw new BadRequestError('Event code cannot be blank');
+      }
+      updateData.code = code;
+    }
+
+    if (input.title !== undefined) {
+      const title = trimOptional(input.title);
+      if (!title) {
+        throw new BadRequestError('Title cannot be blank');
+      }
+      updateData.title = title;
+    }
+
+    if (input.venue !== undefined) {
+      const venue = trimOptional(input.venue);
+      if (!venue) {
+        throw new BadRequestError('Venue cannot be blank');
+      }
+      updateData.venue = venue;
+    }
+
+    if (input.description !== undefined) {
+      if (typeof input.description !== 'string') {
+        throw new BadRequestError('Description must be a string');
+      }
+      updateData.description = input.description.trim();
+    }
+
+    if (input.category !== undefined) {
+      const category = trimOptional(input.category)?.toLowerCase();
+      if (!category) {
+        throw new BadRequestError('Category cannot be blank');
+      }
+      updateData.category = category;
+    }
+
+    if (input.startTime !== undefined) {
+      updateData.startTime = parseFutureDate(input.startTime);
+    }
+
+    if (input.totalSeats !== undefined) {
+      if (
+        typeof input.totalSeats !== 'number' ||
+        !Number.isInteger(input.totalSeats) ||
+        input.totalSeats < 1
+      ) {
+        throw new BadRequestError('totalSeats must be an integer of at least 1');
+      }
+      updateData.totalSeats = input.totalSeats;
+    }
+
+    if (input.price !== undefined) {
+      if (
+        typeof input.price !== 'number' ||
+        !Number.isFinite(input.price) ||
+        input.price < 0
+      ) {
+        throw new BadRequestError('price must be a non-negative number');
+      }
+      updateData.price = input.price;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestError('At least one field is required to update');
+    }
+
+    const existing = await this.eventRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError('Event not found');
+    }
+
+    if (updateData.code && updateData.code !== existing.code) {
+      const conflict = await this.eventRepository.findByCode(updateData.code);
+      if (conflict && conflict.id !== existing.id) {
+        throw new ConflictError('Event code already exists');
+      }
+    }
+
+    if (updateData.totalSeats !== undefined) {
+      const bookedSeats = existing.totalSeats - existing.availableSeats;
+      if (updateData.totalSeats < bookedSeats) {
+        throw new BadRequestError(
+          'totalSeats cannot be less than already booked seats'
+        );
+      }
+      updateData.availableSeats = updateData.totalSeats - bookedSeats;
+    }
+
+    const updated = await this.eventRepository.updateById(id, updateData);
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return toPublicEvent(updated);
+  }
+
+  async deleteEvent(id: string): Promise<void> {
+    assertValidEventId(id);
+    const deleted = await this.eventRepository.deleteById(id);
+    if (!deleted) {
+      throw new NotFoundError('Event not found');
+    }
   }
 }

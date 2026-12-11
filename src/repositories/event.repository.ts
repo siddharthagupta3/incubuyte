@@ -37,11 +37,26 @@ export interface EventSearchFilters {
   maxPrice?: number;
 }
 
+export interface UpdateEventData {
+  code?: string;
+  title?: string;
+  description?: string;
+  venue?: string;
+  category?: string;
+  startTime?: Date;
+  totalSeats?: number;
+  availableSeats?: number;
+  price?: number;
+}
+
 export interface EventRepository {
+  findById(id: string): Promise<EventRecord | null>;
   findByCode(code: string): Promise<EventRecord | null>;
   findUpcoming(now: Date): Promise<EventRecord[]>;
   search(filters: EventSearchFilters): Promise<EventRecord[]>;
   create(data: CreateEventData): Promise<EventRecord>;
+  updateById(id: string, data: UpdateEventData): Promise<EventRecord | null>;
+  deleteById(id: string): Promise<boolean>;
 }
 
 function escapeRegex(value: string): string {
@@ -110,6 +125,11 @@ function toEventRecord(doc: EventDocument): EventRecord {
  * Mongoose-backed implementation of EventRepository.
  */
 export class MongooseEventRepository implements EventRepository {
+  async findById(id: string): Promise<EventRecord | null> {
+    const doc = await EventModel.findById(id);
+    return doc ? toEventRecord(doc) : null;
+  }
+
   async findByCode(code: string): Promise<EventRecord | null> {
     const doc = await EventModel.findOne({ code });
     return doc ? toEventRecord(doc) : null;
@@ -138,5 +158,29 @@ export class MongooseEventRepository implements EventRepository {
       }
       throw error;
     }
+  }
+
+  async updateById(
+    id: string,
+    data: UpdateEventData
+  ): Promise<EventRecord | null> {
+    try {
+      const doc = await EventModel.findByIdAndUpdate(
+        id,
+        { $set: data },
+        { new: true, runValidators: true }
+      );
+      return doc ? toEventRecord(doc) : null;
+    } catch (error: unknown) {
+      if (isDuplicateKeyError(error)) {
+        throw new ConflictError('Event code already exists');
+      }
+      throw error;
+    }
+  }
+
+  async deleteById(id: string): Promise<boolean> {
+    const deleted = await EventModel.findByIdAndDelete(id);
+    return deleted !== null;
   }
 }

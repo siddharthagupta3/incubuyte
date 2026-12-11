@@ -14,5 +14,17 @@ export function createEventRouter(
   router.get('/', eventController.listUpcoming);
   router.get('/search', eventController.search);
   router.post('/', requireAuth(tokenService), requireAdmin, eventController.create);
+  router.patch(
+    '/:id',
+    requireAuth(tokenService),
+    requireAdmin,
+    eventController.update
+  );
+  router.delete(
+    '/:id',
+    requireAuth(tokenService),
+    requireAdmin,
+    eventController.remove
+  );
   return router;
 }
