@@ -14,14 +14,28 @@ export function LandingPage() {
   const featured = events.slice(0, 6);
 
   return (
-    <div className="-mx-4 -mt-8 sm:-mx-6">
+    <div className="w-full">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-indigo-950 via-slate-950 to-fuchsia-950/40 px-4 pb-20 pt-20 text-center sm:px-6 sm:pt-28">
+      <section
+        data-testid="hero-section"
+        className="relative w-full overflow-hidden bg-slate-950 px-4 pb-24 pt-20 text-center sm:px-6 sm:pt-28"
+      >
+        <img
+          src="/hero-bg.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          data-testid="hero-overlay"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-slate-950/75 bg-gradient-to-b from-slate-950/80 via-slate-950/65 to-slate-950/90"
+        />
         <div
           aria-hidden
           className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl"
         />
-        <div className="relative mx-auto max-w-3xl">
+        <div className="relative z-10 mx-auto max-w-3xl">
           <span className="inline-block rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-300">
             Live events near you
           </span>
@@ -53,6 +67,11 @@ export function LandingPage() {
             )}
           </div>
         </div>
+        <div
+          data-testid="hero-border"
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 z-10 h-1 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500"
+        />
       </section>
 
       {/* Featured events */}
