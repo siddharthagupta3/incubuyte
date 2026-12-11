@@ -1,6 +1,10 @@
 import type { Request, Response } from 'express';
 import type { EventService } from '../services/event.service.js';
 
+function getParamId(req: Request): string {
+  return typeof req.params.id === 'string' ? req.params.id : '';
+}
+
 /**
  * HTTP handlers for event management endpoints.
  */
@@ -19,13 +23,11 @@ export function createEventController(eventService: EventService) {
       res.status(200).json({ events });
     },
     update: async (req: Request, res: Response): Promise<void> => {
-      const id = typeof req.params.id === 'string' ? req.params.id : '';
-      const event = await eventService.updateEvent(id, req.body ?? {});
+      const event = await eventService.updateEvent(getParamId(req), req.body ?? {});
       res.status(200).json({ event });
     },
     remove: async (req: Request, res: Response): Promise<void> => {
-      const id = typeof req.params.id === 'string' ? req.params.id : '';
-      await eventService.deleteEvent(id);
+      await eventService.deleteEvent(getParamId(req));
       res.status(200).json({ message: 'Event deleted' });
     },
   };

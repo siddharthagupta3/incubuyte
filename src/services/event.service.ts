@@ -80,15 +80,34 @@ function trimOptional(raw: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+function requireNonBlankString(raw: unknown, fieldLabel: string): string {
+  const value = trimOptional(raw);
+  if (!value) {
+    throw new BadRequestError(`${fieldLabel} cannot be blank`);
+  }
+  return value;
+}
+
+function parsePositiveInteger(raw: unknown, fieldName: string): number {
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1) {
+    throw new BadRequestError(`${fieldName} must be an integer of at least 1`);
+  }
+  return raw;
+}
+
+function parseNonNegativeNumber(raw: unknown, fieldName: string): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+    throw new BadRequestError(`${fieldName} must be a non-negative number`);
+  }
+  return raw;
+}
+
 function parseOptionalPrice(raw: unknown, fieldName: string): number | undefined {
   if (raw === undefined || raw === '') {
     return undefined;
   }
   const value = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isFinite(value) || value < 0) {
-    throw new BadRequestError(`${fieldName} must be a non-negative number`);
-  }
-  return value;
+  return parseNonNegativeNumber(value, fieldName);
 }
 
 function parseOptionalDate(raw: unknown, fieldName: string): Date | undefined {
@@ -120,6 +139,47 @@ function assertValidEventId(id: string): void {
   }
 }
 
+function buildEventUpdateData(input: UpdateEventInput): UpdateEventData {
+  const updateData: UpdateEventData = {};
+
+  if (input.code !== undefined) {
+    updateData.code = requireNonBlankString(input.code, 'Event code').toUpperCase();
+  }
+  if (input.title !== undefined) {
+    updateData.title = requireNonBlankString(input.title, 'Title');
+  }
+  if (input.venue !== undefined) {
+    updateData.venue = requireNonBlankString(input.venue, 'Venue');
+  }
+  if (input.description !== undefined) {
+    if (typeof input.description !== 'string') {
+      throw new BadRequestError('Description must be a string');
+    }
+    updateData.description = input.description.trim();
+  }
+  if (input.category !== undefined) {
+    updateData.category = requireNonBlankString(
+      input.category,
+      'Category'
+    ).toLowerCase();
+  }
+  if (input.startTime !== undefined) {
+    updateData.startTime = parseFutureDate(input.startTime);
+  }
+  if (input.totalSeats !== undefined) {
+    updateData.totalSeats = parsePositiveInteger(input.totalSeats, 'totalSeats');
+  }
+  if (input.price !== undefined) {
+    updateData.price = parseNonNegativeNumber(input.price, 'price');
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw new BadRequestError('At least one field is required to update');
+  }
+
+  return updateData;
+}
+
 /**
  * Application service encapsulating event management rules.
  */
@@ -138,22 +198,8 @@ export class EventService {
     }
 
     const startTime = parseFutureDate(input.startTime);
-
-    if (
-      typeof input.totalSeats !== 'number' ||
-      !Number.isInteger(input.totalSeats) ||
-      input.totalSeats < 1
-    ) {
-      throw new BadRequestError('totalSeats must be an integer of at least 1');
-    }
-
-    if (
-      typeof input.price !== 'number' ||
-      !Number.isFinite(input.price) ||
-      input.price < 0
-    ) {
-      throw new BadRequestError('price must be a non-negative number');
-    }
+    const totalSeats = parsePositiveInteger(input.totalSeats, 'totalSeats');
+    const price = parseNonNegativeNumber(input.price, 'price');
 
     const existing = await this.eventRepository.findByCode(code);
     if (existing) {
@@ -167,9 +213,9 @@ export class EventService {
       venue,
       category,
       startTime,
-      totalSeats: input.totalSeats,
-      availableSeats: input.totalSeats,
-      price: input.price,
+      totalSeats,
+      availableSeats: totalSeats,
+      price,
     });
 
     return toPublicEvent(created);
@@ -209,77 +255,7 @@ export class EventService {
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<PublicEvent> {
     assertValidEventId(id);
-
-    const updateData: UpdateEventData = {};
-
-    if (input.code !== undefined) {
-      const code = trimOptional(input.code)?.toUpperCase();
-      if (!code) {
-        throw new BadRequestError('Event code cannot be blank');
-      }
-      updateData.code = code;
-    }
-
-    if (input.title !== undefined) {
-      const title = trimOptional(input.title);
-      if (!title) {
-        throw new BadRequestError('Title cannot be blank');
-      }
-      updateData.title = title;
-    }
-
-    if (input.venue !== undefined) {
-      const venue = trimOptional(input.venue);
-      if (!venue) {
-        throw new BadRequestError('Venue cannot be blank');
-      }
-      updateData.venue = venue;
-    }
-
-    if (input.description !== undefined) {
-      if (typeof input.description !== 'string') {
-        throw new BadRequestError('Description must be a string');
-      }
-      updateData.description = input.description.trim();
-    }
-
-    if (input.category !== undefined) {
-      const category = trimOptional(input.category)?.toLowerCase();
-      if (!category) {
-        throw new BadRequestError('Category cannot be blank');
-      }
-      updateData.category = category;
-    }
-
-    if (input.startTime !== undefined) {
-      updateData.startTime = parseFutureDate(input.startTime);
-    }
-
-    if (input.totalSeats !== undefined) {
-      if (
-        typeof input.totalSeats !== 'number' ||
-        !Number.isInteger(input.totalSeats) ||
-        input.totalSeats < 1
-      ) {
-        throw new BadRequestError('totalSeats must be an integer of at least 1');
-      }
-      updateData.totalSeats = input.totalSeats;
-    }
-
-    if (input.price !== undefined) {
-      if (
-        typeof input.price !== 'number' ||
-        !Number.isFinite(input.price) ||
-        input.price < 0
-      ) {
-        throw new BadRequestError('price must be a non-negative number');
-      }
-      updateData.price = input.price;
-    }
-
-    if (Object.keys(updateData).length === 0) {
-      throw new BadRequestError('At least one field is required to update');
-    }
+    const updateData = buildEventUpdateData(input);
 
     const existing = await this.eventRepository.findById(id);
     if (!existing) {
