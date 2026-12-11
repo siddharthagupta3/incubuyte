@@ -1,14 +1,29 @@
 import { BadRequestError, ConflictError } from '../errors/app-error.js';
-import type { EventRecord, EventRepository } from '../repositories/event.repository.js';
+import type {
+  EventRecord,
+  EventRepository,
+  EventSearchFilters,
+} from '../repositories/event.repository.js';
 
 export interface CreateEventInput {
   code?: unknown;
   title?: unknown;
   description?: unknown;
   venue?: unknown;
+  category?: unknown;
   startTime?: unknown;
   totalSeats?: unknown;
   price?: unknown;
+}
+
+export interface SearchEventsInput {
+  name?: unknown;
+  venue?: unknown;
+  category?: unknown;
+  startDate?: unknown;
+  endDate?: unknown;
+  minPrice?: unknown;
+  maxPrice?: unknown;
 }
 
 export interface PublicEvent {
@@ -17,6 +32,7 @@ export interface PublicEvent {
   title: string;
   description: string;
   venue: string;
+  category: string;
   startTime: string;
   totalSeats: number;
   availableSeats: number;
@@ -30,11 +46,37 @@ function toPublicEvent(event: EventRecord): PublicEvent {
     title: event.title,
     description: event.description,
     venue: event.venue,
+    category: event.category,
     startTime: event.startTime.toISOString(),
     totalSeats: event.totalSeats,
     availableSeats: event.availableSeats,
     price: event.price,
   };
+}
+
+function parseOptionalPrice(raw: unknown, fieldName: string): number | undefined {
+  if (raw === undefined || raw === '') {
+    return undefined;
+  }
+  const value = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new BadRequestError(`${fieldName} must be a non-negative number`);
+  }
+  return value;
+}
+
+function parseOptionalDate(raw: unknown, fieldName: string): Date | undefined {
+  if (raw === undefined || raw === '') {
+    return undefined;
+  }
+  if (typeof raw !== 'string') {
+    throw new BadRequestError(`${fieldName} must be a valid date`);
+  }
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) {
+    throw new BadRequestError(`${fieldName} must be a valid date`);
+  }
+  return date;
 }
 
 /**
@@ -50,6 +92,10 @@ export class EventService {
     const venue = typeof input.venue === 'string' ? input.venue.trim() : '';
     const description =
       typeof input.description === 'string' ? input.description.trim() : '';
+    const category =
+      typeof input.category === 'string' && input.category.trim()
+        ? input.category.trim().toLowerCase()
+        : 'general';
 
     if (!code || !title || !venue) {
       throw new BadRequestError('Code, title, and venue are required');
@@ -89,6 +135,7 @@ export class EventService {
       title,
       description,
       venue,
+      category,
       startTime,
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
@@ -96,5 +143,50 @@ export class EventService {
     });
 
     return toPublicEvent(created);
+  }
+
+  async listUpcomingEvents(): Promise<PublicEvent[]> {
+    const events = await this.eventRepository.findUpcoming(new Date());
+    return events.map(toPublicEvent);
+  }
+
+  async searchEvents(input: SearchEventsInput): Promise<PublicEvent[]> {
+    const minPrice = parseOptionalPrice(input.minPrice, 'minPrice');
+    const maxPrice = parseOptionalPrice(input.maxPrice, 'maxPrice');
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      throw new BadRequestError('minPrice cannot exceed maxPrice');
+    }
+
+    const startDate = parseOptionalDate(input.startDate, 'startDate');
+    const endDate = parseOptionalDate(input.endDate, 'endDate');
+    if (startDate && endDate && startDate.getTime() > endDate.getTime()) {
+      throw new BadRequestError('startDate cannot be after endDate');
+    }
+
+    const filters: EventSearchFilters = {};
+    if (typeof input.name === 'string' && input.name.trim()) {
+      filters.name = input.name.trim();
+    }
+    if (typeof input.venue === 'string' && input.venue.trim()) {
+      filters.venue = input.venue.trim();
+    }
+    if (typeof input.category === 'string' && input.category.trim()) {
+      filters.category = input.category.trim().toLowerCase();
+    }
+    if (startDate) {
+      filters.startDate = startDate;
+    }
+    if (endDate) {
+      filters.endDate = endDate;
+    }
+    if (minPrice !== undefined) {
+      filters.minPrice = minPrice;
+    }
+    if (maxPrice !== undefined) {
+      filters.maxPrice = maxPrice;
+    }
+
+    const events = await this.eventRepository.search(filters);
+    return events.map(toPublicEvent);
   }
 }

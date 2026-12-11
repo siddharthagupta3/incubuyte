@@ -11,6 +11,8 @@ export function createEventRouter(
   tokenService: TokenService
 ): Router {
   const router = Router();
+  router.get('/', eventController.listUpcoming);
+  router.get('/search', eventController.search);
   router.post('/', requireAuth(tokenService), requireAdmin, eventController.create);
   return router;
 }

@@ -24,6 +24,12 @@ const eventSchema = new Schema(
       required: true,
       trim: true,
     },
+    category: {
+      type: String,
+      default: 'general',
+      trim: true,
+      lowercase: true,
+    },
     startTime: {
       type: Date,
       required: true,
