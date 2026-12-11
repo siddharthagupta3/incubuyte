@@ -1,5 +1,6 @@
 import { ConflictError } from '../errors/app-error.js';
 import { UserModel, type UserDocument } from '../models/user.model.js';
+import { isDuplicateKeyError } from './mongo-errors.js';
 
 export type UserRole = 'user' | 'admin';
 
@@ -48,12 +49,7 @@ export class MongooseUserRepository implements UserRepository {
       return toUserRecord(doc);
     } catch (error: unknown) {
       // Translate MongoDB duplicate-key error into an HTTP-agnostic domain ConflictError.
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        (error as { code?: number }).code === 11000
-      ) {
+      if (isDuplicateKeyError(error)) {
         throw new ConflictError('Email already registered');
       }
       throw error;
