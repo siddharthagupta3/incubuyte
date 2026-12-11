@@ -56,6 +56,12 @@ export interface EventRepository {
   search(filters: EventSearchFilters): Promise<EventRecord[]>;
   create(data: CreateEventData): Promise<EventRecord>;
   updateById(id: string, data: UpdateEventData): Promise<EventRecord | null>;
+  addSeats(id: string, seats: number): Promise<EventRecord | null>;
+  reserveSeats(
+    id: string,
+    tickets: number,
+    now: Date
+  ): Promise<EventRecord | null>;
   deleteById(id: string): Promise<boolean>;
 }
 
@@ -177,6 +183,33 @@ export class MongooseEventRepository implements EventRepository {
       }
       throw error;
     }
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    const doc = await EventModel.findByIdAndUpdate(
+      id,
+      { $inc: { totalSeats: seats, availableSeats: seats } },
+      { new: true }
+    );
+    return doc ? toEventRecord(doc) : null;
+  }
+
+  async reserveSeats(
+    id: string,
+    tickets: number,
+    now: Date
+  ): Promise<EventRecord | null> {
+    // Atomic conditional decrement guarantees no overbooking under concurrent requests.
+    const doc = await EventModel.findOneAndUpdate(
+      {
+        _id: id,
+        startTime: { $gt: now },
+        availableSeats: { $gte: tickets },
+      },
+      { $inc: { availableSeats: -tickets } },
+      { new: true }
+    );
+    return doc ? toEventRecord(doc) : null;
   }
 
   async deleteById(id: string): Promise<boolean> {

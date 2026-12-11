@@ -20,6 +20,12 @@ export function createEventRouter(
     requireAdmin,
     eventController.update
   );
+  router.patch(
+    '/:id/seats',
+    requireAuth(tokenService),
+    requireAdmin,
+    eventController.addSeats
+  );
   router.delete(
     '/:id',
     requireAuth(tokenService),

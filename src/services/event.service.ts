@@ -287,6 +287,16 @@ export class EventService {
     return toPublicEvent(updated);
   }
 
+  async addSeats(id: string, seatsInput: unknown): Promise<PublicEvent> {
+    assertValidEventId(id);
+    const seats = parsePositiveInteger(seatsInput, 'seats');
+    const updated = await this.eventRepository.addSeats(id, seats);
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+    return toPublicEvent(updated);
+  }
+
   async deleteEvent(id: string): Promise<void> {
     assertValidEventId(id);
     const deleted = await this.eventRepository.deleteById(id);

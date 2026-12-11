@@ -1,12 +1,16 @@
 import express, { type Express } from 'express';
 import { createAuthController } from './controllers/auth.controller.js';
+import { createBookingController } from './controllers/booking.controller.js';
 import { createEventController } from './controllers/event.controller.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { MongooseBookingRepository } from './repositories/booking.repository.js';
 import { MongooseEventRepository } from './repositories/event.repository.js';
 import { MongooseUserRepository } from './repositories/user.repository.js';
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createBookingRouter } from './routes/booking.routes.js';
 import { createEventRouter } from './routes/event.routes.js';
 import { AuthService } from './services/auth.service.js';
+import { BookingService } from './services/booking.service.js';
 import { EventService } from './services/event.service.js';
 import { JwtTokenService } from './services/token.service.js';
 
@@ -19,16 +23,20 @@ export function createApp(): Express {
 
   const userRepository = new MongooseUserRepository();
   const eventRepository = new MongooseEventRepository();
+  const bookingRepository = new MongooseBookingRepository();
   const tokenService = new JwtTokenService();
 
   const authService = new AuthService(userRepository, tokenService);
   const eventService = new EventService(eventRepository);
+  const bookingService = new BookingService(bookingRepository, eventRepository);
 
   const authController = createAuthController(authService);
   const eventController = createEventController(eventService);
+  const bookingController = createBookingController(bookingService);
 
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, tokenService));
+  app.use('/api/bookings', createBookingRouter(bookingController, tokenService));
   app.use(errorHandler);
 
   return app;
