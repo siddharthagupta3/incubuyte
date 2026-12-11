@@ -1,6 +1,7 @@
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
 } from '../errors/app-error.js';
 import type {
@@ -86,5 +87,52 @@ export class BookingService {
     });
 
     return toPublicBooking(booking);
+  }
+
+  async getMyBookings(userId: string): Promise<PublicBooking[]> {
+    const bookings = await this.bookingRepository.findByUserId(userId);
+    return bookings.map(toPublicBooking);
+  }
+
+  async cancelBooking(
+    userId: string,
+    bookingIdInput: string
+  ): Promise<PublicBooking> {
+    const bookingId = assertValidObjectId(bookingIdInput, 'booking');
+
+    const existingBooking = await this.bookingRepository.findById(bookingId);
+    if (!existingBooking) {
+      throw new NotFoundError('Booking not found');
+    }
+
+    if (existingBooking.userId !== userId) {
+      throw new ForbiddenError('Only the booking owner can cancel this booking');
+    }
+
+    if (existingBooking.status === 'cancelled') {
+      throw new ConflictError('Booking is already cancelled');
+    }
+
+    const event = await this.eventRepository.findById(existingBooking.eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+
+    if (event.startTime.getTime() <= Date.now()) {
+      throw new BadRequestError('Cannot cancel booking after event has started');
+    }
+
+    const cancelled =
+      await this.bookingRepository.markCancelledIfConfirmed(bookingId);
+    if (!cancelled) {
+      throw new ConflictError('Booking is already cancelled');
+    }
+
+    await this.eventRepository.releaseSeats(
+      existingBooking.eventId,
+      cancelled.tickets
+    );
+
+    return toPublicBooking(cancelled);
   }
 }

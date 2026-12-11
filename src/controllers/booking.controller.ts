@@ -21,5 +21,19 @@ export function createBookingController(bookingService: BookingService) {
       );
       res.status(201).json({ booking });
     },
+    myBookings: async (req: Request, res: Response): Promise<void> => {
+      const bookings = await bookingService.getMyBookings(
+        getAuthenticatedUserId(req)
+      );
+      res.status(200).json({ bookings });
+    },
+    cancel: async (req: Request, res: Response): Promise<void> => {
+      const bookingId = typeof req.params.id === 'string' ? req.params.id : '';
+      const booking = await bookingService.cancelBooking(
+        getAuthenticatedUserId(req),
+        bookingId
+      );
+      res.status(200).json({ booking });
+    },
   };
 }

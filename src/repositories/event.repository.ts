@@ -62,6 +62,7 @@ export interface EventRepository {
     tickets: number,
     now: Date
   ): Promise<EventRecord | null>;
+  releaseSeats(id: string, tickets: number): Promise<EventRecord | null>;
   deleteById(id: string): Promise<boolean>;
 }
 
@@ -207,6 +208,15 @@ export class MongooseEventRepository implements EventRepository {
         availableSeats: { $gte: tickets },
       },
       { $inc: { availableSeats: -tickets } },
+      { new: true }
+    );
+    return doc ? toEventRecord(doc) : null;
+  }
+
+  async releaseSeats(id: string, tickets: number): Promise<EventRecord | null> {
+    const doc = await EventModel.findByIdAndUpdate(
+      id,
+      { $inc: { availableSeats: tickets } },
       { new: true }
     );
     return doc ? toEventRecord(doc) : null;

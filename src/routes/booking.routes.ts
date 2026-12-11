@@ -11,6 +11,8 @@ export function createBookingRouter(
   tokenService: TokenService
 ): Router {
   const router = Router();
+  router.get('/me', requireAuth(tokenService), bookingController.myBookings);
   router.post('/', requireAuth(tokenService), bookingController.create);
+  router.post('/:id/cancel', requireAuth(tokenService), bookingController.cancel);
   return router;
 }
