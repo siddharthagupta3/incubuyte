@@ -116,27 +116,41 @@ This idempotently creates 10 upcoming events (across `concert`, `conference`, `s
 - **Admin:** `admin@incubyte.dev` / `admin123`
 - **User:** `user@incubyte.dev` / `user123`
 
-### 4. Run Locally
+### 4. Run Locally (Separate Terminals)
 
-Run the backend and frontend in separate terminals:
+Open two separate terminals from the project root and run each block independently:
+
+**Terminal 1 — Backend API (`http://localhost:4000`):**
 
 ```bash
-# Terminal 1 — Backend API (http://localhost:4000)
+npm install
+npm run seed
 npm run dev
+```
 
-# Terminal 2 — Frontend Vite dev server (http://localhost:5173)
-npm --prefix client run dev
+**Terminal 2 — Frontend Vite Dev Server (`http://localhost:5173`):**
+
+```bash
+cd client
+npm install
+npm run dev
 ```
 
 For production builds:
 
+**Terminal 1 — Backend (Production):**
+
 ```bash
-# Build & start backend
 npm run build
 npm start
+```
 
-# Build frontend
-npm --prefix client run build
+**Terminal 2 — Frontend (Production):**
+
+```bash
+cd client
+npm run build
+npm run preview
 ```
 
 ---
