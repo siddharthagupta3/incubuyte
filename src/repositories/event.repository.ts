@@ -48,6 +48,49 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function buildRangeQuery<T>(min?: T, max?: T): Record<string, T> | undefined {
+  if (min === undefined && max === undefined) {
+    return undefined;
+  }
+  const range: Record<string, T> = {};
+  if (min !== undefined) {
+    range.$gte = min;
+  }
+  if (max !== undefined) {
+    range.$lte = max;
+  }
+  return range;
+}
+
+function buildSearchQuery(filters: EventSearchFilters): Record<string, unknown> {
+  const query: Record<string, unknown> = {};
+
+  if (filters.name) {
+    query.title = { $regex: escapeRegex(filters.name), $options: 'i' };
+  }
+  if (filters.venue) {
+    query.venue = { $regex: escapeRegex(filters.venue), $options: 'i' };
+  }
+  if (filters.category) {
+    query.category = {
+      $regex: `^${escapeRegex(filters.category)}$`,
+      $options: 'i',
+    };
+  }
+
+  const startTimeRange = buildRangeQuery(filters.startDate, filters.endDate);
+  if (startTimeRange) {
+    query.startTime = startTimeRange;
+  }
+
+  const priceRange = buildRangeQuery(filters.minPrice, filters.maxPrice);
+  if (priceRange) {
+    query.price = priceRange;
+  }
+
+  return query;
+}
+
 function toEventRecord(doc: EventDocument): EventRecord {
   return {
     id: doc._id.toString(),
@@ -80,43 +123,7 @@ export class MongooseEventRepository implements EventRepository {
   }
 
   async search(filters: EventSearchFilters): Promise<EventRecord[]> {
-    const query: Record<string, unknown> = {};
-
-    if (filters.name) {
-      query.title = { $regex: escapeRegex(filters.name), $options: 'i' };
-    }
-    if (filters.venue) {
-      query.venue = { $regex: escapeRegex(filters.venue), $options: 'i' };
-    }
-    if (filters.category) {
-      query.category = {
-        $regex: `^${escapeRegex(filters.category)}$`,
-        $options: 'i',
-      };
-    }
-
-    if (filters.startDate || filters.endDate) {
-      const startTimeRange: Record<string, Date> = {};
-      if (filters.startDate) {
-        startTimeRange.$gte = filters.startDate;
-      }
-      if (filters.endDate) {
-        startTimeRange.$lte = filters.endDate;
-      }
-      query.startTime = startTimeRange;
-    }
-
-    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
-      const priceRange: Record<string, number> = {};
-      if (filters.minPrice !== undefined) {
-        priceRange.$gte = filters.minPrice;
-      }
-      if (filters.maxPrice !== undefined) {
-        priceRange.$lte = filters.maxPrice;
-      }
-      query.price = priceRange;
-    }
-
+    const query = buildSearchQuery(filters);
     const docs = await EventModel.find(query).sort({ startTime: 1 });
     return docs.map(toEventRecord);
   }

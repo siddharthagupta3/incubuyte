@@ -54,6 +54,14 @@ function toPublicEvent(event: EventRecord): PublicEvent {
   };
 }
 
+function trimOptional(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 function parseOptionalPrice(raw: unknown, fieldName: string): number | undefined {
   if (raw === undefined || raw === '') {
     return undefined;
@@ -79,6 +87,15 @@ function parseOptionalDate(raw: unknown, fieldName: string): Date | undefined {
   return date;
 }
 
+function parseFutureDate(raw: unknown): Date {
+  const startTime =
+    typeof raw === 'string' || raw instanceof Date ? new Date(raw) : new Date(NaN);
+  if (Number.isNaN(startTime.getTime()) || startTime.getTime() <= Date.now()) {
+    throw new BadRequestError('Start time must be a valid future date');
+  }
+  return startTime;
+}
+
 /**
  * Application service encapsulating event management rules.
  */
@@ -86,28 +103,17 @@ export class EventService {
   constructor(private readonly eventRepository: EventRepository) {}
 
   async createEvent(input: CreateEventInput): Promise<PublicEvent> {
-    const code =
-      typeof input.code === 'string' ? input.code.trim().toUpperCase() : '';
-    const title = typeof input.title === 'string' ? input.title.trim() : '';
-    const venue = typeof input.venue === 'string' ? input.venue.trim() : '';
-    const description =
-      typeof input.description === 'string' ? input.description.trim() : '';
-    const category =
-      typeof input.category === 'string' && input.category.trim()
-        ? input.category.trim().toLowerCase()
-        : 'general';
+    const code = trimOptional(input.code)?.toUpperCase() ?? '';
+    const title = trimOptional(input.title) ?? '';
+    const venue = trimOptional(input.venue) ?? '';
+    const description = trimOptional(input.description) ?? '';
+    const category = trimOptional(input.category)?.toLowerCase() ?? 'general';
 
     if (!code || !title || !venue) {
       throw new BadRequestError('Code, title, and venue are required');
     }
 
-    const startTime =
-      typeof input.startTime === 'string' || input.startTime instanceof Date
-        ? new Date(input.startTime)
-        : new Date(NaN);
-    if (Number.isNaN(startTime.getTime()) || startTime.getTime() <= Date.now()) {
-      throw new BadRequestError('Start time must be a valid future date');
-    }
+    const startTime = parseFutureDate(input.startTime);
 
     if (
       typeof input.totalSeats !== 'number' ||
@@ -163,28 +169,15 @@ export class EventService {
       throw new BadRequestError('startDate cannot be after endDate');
     }
 
-    const filters: EventSearchFilters = {};
-    if (typeof input.name === 'string' && input.name.trim()) {
-      filters.name = input.name.trim();
-    }
-    if (typeof input.venue === 'string' && input.venue.trim()) {
-      filters.venue = input.venue.trim();
-    }
-    if (typeof input.category === 'string' && input.category.trim()) {
-      filters.category = input.category.trim().toLowerCase();
-    }
-    if (startDate) {
-      filters.startDate = startDate;
-    }
-    if (endDate) {
-      filters.endDate = endDate;
-    }
-    if (minPrice !== undefined) {
-      filters.minPrice = minPrice;
-    }
-    if (maxPrice !== undefined) {
-      filters.maxPrice = maxPrice;
-    }
+    const filters: EventSearchFilters = {
+      name: trimOptional(input.name),
+      venue: trimOptional(input.venue),
+      category: trimOptional(input.category)?.toLowerCase(),
+      startDate,
+      endDate,
+      minPrice,
+      maxPrice,
+    };
 
     const events = await this.eventRepository.search(filters);
     return events.map(toPublicEvent);
