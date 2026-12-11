@@ -73,7 +73,7 @@ describe('BookEventPage (/events/:id/book)', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('Riverside Amphitheatre')).toBeInTheDocument();
       expect(screen.getByLabelText(/event date/i)).toBeInTheDocument();
-      expect(screen.getByText(/\$25\.00/)).toBeInTheDocument();
+      expect(screen.getAllByText(/\$25\.00/).length).toBeGreaterThanOrEqual(1);
 
       const ticketSelect = screen.getByLabelText(/number of tickets/i);
       expect(ticketSelect).toHaveValue('1');
@@ -82,7 +82,7 @@ describe('BookEventPage (/events/:id/book)', () => {
       await user.selectOptions(ticketSelect, '3');
       expect(screen.getByTestId('booking-total-price')).toHaveTextContent('$75.00');
 
-      expect(screen.getByText(/demo payment/i)).toBeInTheDocument();
+      expect(screen.getByText('Demo Payment')).toBeInTheDocument();
       expect(screen.getByText(/no real charge/i)).toBeInTheDocument();
       expect(
         screen.getByRole('radio', { name: /demo card/i })
