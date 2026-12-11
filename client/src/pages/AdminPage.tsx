@@ -67,14 +67,18 @@ export function AdminPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Admin Dashboard</h1>
+          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+            <span className="bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
+              Admin Dashboard
+            </span>
+          </h1>
           <p className="mt-1 text-sm text-slate-400">
             Create, edit, and remove events; adjust seat inventory.
           </p>
         </div>
         <button
           onClick={() => { setEditing(null); setModalOpen(true); }}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+          className="rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110"
         >
           + Add event
         </button>

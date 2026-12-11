@@ -90,7 +90,11 @@ export function MyBookingsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-white sm:text-3xl">My Bookings</h1>
+      <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+        <span className="bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
+          My Bookings
+        </span>
+      </h1>
       <p className="mt-1 text-sm text-slate-400">
         View and manage the tickets you've booked.
       </p>

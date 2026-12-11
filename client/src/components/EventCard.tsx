@@ -46,34 +46,48 @@ export function EventCard({ event, onBooked }: Props) {
   };
 
   return (
-    <article className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg shadow-black/20 transition hover:border-indigo-500/50">
-      <div className="flex items-start justify-between gap-3">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950/80 p-5 shadow-lg shadow-black/30 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/50 hover:shadow-indigo-950/40">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-indigo-500/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <div className="relative flex items-start justify-between gap-3">
         <div>
           <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${categoryBadgeClass(event.category)}`}
+            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${categoryBadgeClass(event.category)}`}
           >
             {event.category}
           </span>
-          <h3 className="mt-2 text-lg font-semibold text-white">{event.title}</h3>
+          <h3 className="mt-2 font-display text-lg font-semibold text-white">
+            {event.title}
+          </h3>
           <p className="text-sm text-slate-400">{event.venue}</p>
         </div>
         <div className="text-right">
-          <p className="text-xl font-bold text-indigo-400">
+          <p className="bg-gradient-to-r from-indigo-300 to-fuchsia-300 bg-clip-text text-xl font-bold text-transparent">
             {formatPrice(event.price)}
           </p>
           <p className="text-xs text-slate-500">per ticket</p>
         </div>
       </div>
 
-      <p className="mt-3 text-sm text-slate-300">{formatDateTime(event.startTime)}</p>
+      <p className="relative mt-3 text-sm font-medium text-slate-300">
+        {formatDateTime(event.startTime)}
+      </p>
       {event.description && (
-        <p className="mt-2 line-clamp-2 text-sm text-slate-400">{event.description}</p>
+        <p className="relative mt-2 line-clamp-2 text-sm text-slate-400">
+          {event.description}
+        </p>
       )}
 
-      <div className="mt-4 flex items-center justify-between border-t border-slate-800 pt-4">
+      <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/80 pt-4">
         <span
           className={`text-sm font-medium ${
-            soldOut ? 'text-red-400' : event.availableSeats <= 10 ? 'text-amber-400' : 'text-emerald-400'
+            soldOut
+              ? 'text-red-400'
+              : event.availableSeats <= 10
+                ? 'text-amber-400'
+                : 'text-emerald-400'
           }`}
         >
           {soldOut ? 'Sold out' : `${event.availableSeats} seats left`}
@@ -88,7 +102,7 @@ export function EventCard({ event, onBooked }: Props) {
               id={`qty-${event.id}`}
               value={tickets}
               onChange={(e) => setTickets(Number(e.target.value))}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-sm text-slate-100"
+              className="rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
             >
               {Array.from({ length: maxTickets }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
@@ -99,7 +113,7 @@ export function EventCard({ event, onBooked }: Props) {
             <button
               onClick={handleBook}
               disabled={submitting}
-              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+              className="rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-1.5 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110 disabled:opacity-50"
             >
               {submitting ? 'Booking…' : 'Book'}
             </button>
@@ -109,7 +123,7 @@ export function EventCard({ event, onBooked }: Props) {
         ) : soldOut ? null : (
           <Link
             to="/login"
-            className="rounded-lg border border-indigo-500/50 px-4 py-1.5 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/10"
+            className="rounded-lg border border-indigo-400/50 px-4 py-1.5 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/10"
           >
             Log in to book
           </Link>
@@ -117,12 +131,12 @@ export function EventCard({ event, onBooked }: Props) {
       </div>
 
       {error && (
-        <div className="mt-3">
+        <div className="relative mt-3">
           <ErrorBanner message={error} />
         </div>
       )}
       {success && (
-        <p className="mt-3 rounded-lg border border-emerald-800 bg-emerald-950/60 px-3 py-2 text-sm text-emerald-200">
+        <p className="relative mt-3 rounded-lg border border-emerald-800/70 bg-emerald-950/60 px-3 py-2 text-sm text-emerald-200">
           {success}
         </p>
       )}

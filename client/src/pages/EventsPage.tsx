@@ -40,7 +40,11 @@ export function EventsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">Upcoming Events</h1>
+        <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+          <span className="bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
+            Upcoming Events
+          </span>
+        </h1>
         <p className="mt-1 text-sm text-slate-400">
           Find something you'll love — filter by name, venue, category, date, or price.
         </p>
@@ -48,7 +52,7 @@ export function EventsPage() {
 
       <form
         onSubmit={applySearch}
-        className="mb-8 grid grid-cols-2 gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-3 lg:grid-cols-6"
+        className="mb-8 grid grid-cols-2 gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 backdrop-blur sm:grid-cols-3 lg:grid-cols-6"
       >
         <div className="col-span-2 sm:col-span-1">
           <label className={labelClass} htmlFor="f-name">Name</label>
@@ -84,7 +88,7 @@ export function EventsPage() {
             <label className={labelClass} htmlFor="f-max">Max price ($)</label>
             <input id="f-max" type="number" min="0" step="0.01" className={inputClass} value={draft.maxPrice} onChange={(e) => update('maxPrice', e.target.value)} placeholder="∞" />
           </div>
-          <button type="submit" className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+          <button type="submit" className="rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110">
             Search
           </button>
           <button type="button" onClick={clearSearch} className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
