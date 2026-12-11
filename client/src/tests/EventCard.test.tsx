@@ -99,4 +99,29 @@ describe('EventCard booking controls', () => {
     expect(createBooking).toHaveBeenCalledWith({ eventId: 'evt1', tickets: 3 });
     expect(await screen.findByText(/Booked 3 ticket/)).toBeInTheDocument();
   });
+
+  it('disables the Book button while the booking request is in flight', async () => {
+    let resolveBooking!: (value: { booking: never }) => void;
+    vi.mocked(createBooking).mockReturnValue(
+      new Promise((resolve) => {
+        resolveBooking = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    renderCard(makeEvent());
+
+    const bookButton = screen.getByRole('button', { name: 'Book' });
+    await user.click(bookButton);
+
+    const pendingButton = await screen.findByRole('button', { name: 'Booking…' });
+    expect(pendingButton).toBeDisabled();
+
+    resolveBooking({
+      booking: {
+        id: 'b1', userId: 'u1', eventId: 'evt1', tickets: 1,
+        totalPrice: 25, bookingDate: new Date().toISOString(), status: 'confirmed',
+      } as never,
+    });
+    expect(await screen.findByRole('button', { name: 'Book' })).toBeEnabled();
+  });
 });
