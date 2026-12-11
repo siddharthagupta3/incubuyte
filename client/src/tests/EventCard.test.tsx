@@ -1,20 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { EventCard } from '../components/EventCard';
 import type { PublicEvent } from '../types';
-
-vi.mock('../lib/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../lib/api')>();
-  return {
-    ...actual,
-    createBooking: vi.fn(),
-  };
-});
-
-import { createBooking } from '../lib/api';
 
 function makeEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
   return {
@@ -42,86 +32,61 @@ function renderCard(event: PublicEvent, { loggedIn = true } = {}) {
     localStorage.clear();
   }
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/events']}>
       <AuthProvider>
-        <EventCard event={event} onBooked={() => {}} />
+        <Routes>
+          <Route
+            path="/events"
+            element={<EventCard event={event} onBooked={() => {}} />}
+          />
+          <Route
+            path="/events/:id/book"
+            element={<div>Booking checkout page</div>}
+          />
+          <Route path="/login" element={<div>Login page</div>} />
+        </Routes>
       </AuthProvider>
     </MemoryRouter>
   );
 }
 
-describe('EventCard booking controls', () => {
+describe('EventCard booking navigation', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.clearAllMocks();
   });
 
-  it('shows quantity selector and enabled Book button for a bookable event', () => {
+  it('shows Book action linking to the dedicated booking page for a bookable event', () => {
     renderCard(makeEvent());
-    expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled();
-    expect(screen.getByLabelText('Number of tickets')).toBeInTheDocument();
+    const bookLink = screen.getByRole('link', { name: 'Book' });
+    expect(bookLink).toHaveAttribute('href', '/events/evt1/book');
     expect(screen.getByText('50 seats left')).toBeInTheDocument();
   });
 
-  it('shows Sold out and no Book button when no seats remain', () => {
-    renderCard(makeEvent({ availableSeats: 0 }));
-    expect(screen.getByText('Sold out')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
+  it('navigates to the dedicated booking page when Book is clicked', async () => {
+    const user = userEvent.setup();
+    renderCard(makeEvent());
+
+    await user.click(screen.getByRole('link', { name: 'Book' }));
+    expect(screen.getByText('Booking checkout page')).toBeInTheDocument();
   });
 
-  it('shows "Event started" and no Book button for past events', () => {
+  it('shows Sold out and no Book link when no seats remain', () => {
+    renderCard(makeEvent({ availableSeats: 0 }));
+    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Book' })).not.toBeInTheDocument();
+  });
+
+  it('shows "Event started" and no Book link for past events', () => {
     renderCard(
       makeEvent({ startTime: new Date(Date.now() - 864e5).toISOString() })
     );
     expect(screen.getByText('Event started')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Book' })).not.toBeInTheDocument();
   });
 
   it('prompts guests to log in instead of showing Book', () => {
     renderCard(makeEvent(), { loggedIn: false });
     expect(screen.getByText('Log in to book')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
-  });
-
-  it('books the selected number of tickets', async () => {
-    vi.mocked(createBooking).mockResolvedValue({
-      booking: {
-        id: 'b1', userId: 'u1', eventId: 'evt1', tickets: 3,
-        totalPrice: 75, bookingDate: new Date().toISOString(), status: 'confirmed',
-      },
-    });
-    const user = userEvent.setup();
-    renderCard(makeEvent());
-
-    await user.selectOptions(screen.getByLabelText('Number of tickets'), '3');
-    await user.click(screen.getByRole('button', { name: 'Book' }));
-
-    expect(createBooking).toHaveBeenCalledWith({ eventId: 'evt1', tickets: 3 });
-    expect(await screen.findByText(/Booked 3 ticket/)).toBeInTheDocument();
-  });
-
-  it('disables the Book button while the booking request is in flight', async () => {
-    let resolveBooking!: (value: { booking: never }) => void;
-    vi.mocked(createBooking).mockReturnValue(
-      new Promise((resolve) => {
-        resolveBooking = resolve;
-      })
-    );
-    const user = userEvent.setup();
-    renderCard(makeEvent());
-
-    const bookButton = screen.getByRole('button', { name: 'Book' });
-    await user.click(bookButton);
-
-    const pendingButton = await screen.findByRole('button', { name: 'Booking…' });
-    expect(pendingButton).toBeDisabled();
-
-    resolveBooking({
-      booking: {
-        id: 'b1', userId: 'u1', eventId: 'evt1', tickets: 1,
-        totalPrice: 25, bookingDate: new Date().toISOString(), status: 'confirmed',
-      } as never,
-    });
-    expect(await screen.findByRole('button', { name: 'Book' })).toBeEnabled();
+    expect(screen.queryByRole('link', { name: 'Book' })).not.toBeInTheDocument();
   });
 });
