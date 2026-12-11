@@ -11,6 +11,133 @@ interface LocationState {
   event?: PublicEvent;
 }
 
+const DEMO_PAYMENT_OPTIONS: ReadonlyArray<{
+  value: DemoPaymentMethod;
+  label: string;
+}> = [
+  { value: 'card', label: 'Demo Card (•••• 4242)' },
+  { value: 'upi', label: 'Demo UPI (demo@upi)' },
+  { value: 'wallet', label: 'Demo Wallet' },
+];
+
+const FIELD_LABEL_CLASS =
+  'mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400';
+const FIELD_INPUT_CLASS =
+  'w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none';
+const PRIMARY_BUTTON_CLASS =
+  'rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 transition hover:brightness-110 disabled:opacity-50';
+
+interface DemoPaymentFieldsetProps {
+  selected: DemoPaymentMethod;
+  onChange: (method: DemoPaymentMethod) => void;
+}
+
+function DemoPaymentFieldset({
+  selected,
+  onChange,
+}: DemoPaymentFieldsetProps) {
+  return (
+    <fieldset className="rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-4">
+      <legend className="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+        Demo Payment
+      </legend>
+      <p className="mb-3 text-xs text-slate-300">
+        Simulated checkout for testing — no real charge will be made.
+      </p>
+
+      <div className="space-y-2">
+        {DEMO_PAYMENT_OPTIONS.map((option) => (
+          <label
+            key={option.value}
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-sm text-slate-200 transition hover:border-indigo-400/50"
+          >
+            <input
+              type="radio"
+              name="demoPaymentMethod"
+              value={option.value}
+              checked={selected === option.value}
+              onChange={() => onChange(option.value)}
+              className="accent-indigo-500"
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+interface BookingConfirmationCardProps {
+  event: PublicEvent;
+  booking: PublicBooking;
+  paymentMethod: DemoPaymentMethod;
+}
+
+function BookingConfirmationCard({
+  event,
+  booking,
+  paymentMethod,
+}: BookingConfirmationCardProps) {
+  return (
+    <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-800/70 bg-slate-900/90 p-6 shadow-xl">
+      <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+        Demo Payment Successful
+      </span>
+      <h1 className="mt-3 font-display text-2xl font-bold text-white">
+        Booking confirmed!
+      </h1>
+      <p className="mt-1 text-sm text-slate-400">
+        Your demo ticket reservation for{' '}
+        <span className="font-semibold text-slate-200">{event.title}</span> is
+        complete.
+      </p>
+
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm">
+        <div>
+          <dt className="text-slate-400">Event Date</dt>
+          <dd className="mt-0.5 font-medium text-slate-100">
+            {formatDateTime(event.startTime)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Tickets</dt>
+          <dd className="mt-0.5 font-medium text-slate-100">
+            {booking.tickets}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Payment Mode</dt>
+          <dd className="mt-0.5 font-medium text-slate-100">
+            Demo ({paymentMethod.toUpperCase()})
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Total Paid (Demo)</dt>
+          <dd className="mt-0.5 font-semibold text-emerald-300">
+            {formatPrice(booking.totalPrice)}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/bookings" className={PRIMARY_BUTTON_CLASS}>
+          View My Bookings
+        </Link>
+        <Link
+          to="/events"
+          className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+        >
+          Back to events
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Dedicated event booking checkout page showing event date, ticket count,
+ * live total price, and a simulated demo payment selector.
+ */
 export function BookEventPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -48,8 +175,7 @@ export function BookEventPage() {
     listUpcomingEvents()
       .then(({ events }) => {
         if (cancelled) return;
-        const found = events.find((e) => e.id === id) ?? null;
-        setEvent(found);
+        setEvent(events.find((e) => e.id === id) ?? null);
         setLoading(false);
       })
       .catch((err) => {
@@ -100,6 +226,16 @@ export function BookEventPage() {
     );
   }
 
+  if (confirmedBooking) {
+    return (
+      <BookingConfirmationCard
+        event={event}
+        booking={confirmedBooking}
+        paymentMethod={paymentMethod}
+      />
+    );
+  }
+
   const soldOut = event.availableSeats <= 0;
   const started = new Date(event.startTime).getTime() <= Date.now();
   const maxTickets = Math.min(event.availableSeats, 10);
@@ -119,66 +255,6 @@ export function BookEventPage() {
       setSubmitting(false);
     }
   };
-
-  if (confirmedBooking) {
-    return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-800/70 bg-slate-900/90 p-6 shadow-xl">
-        <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
-          Demo Payment Successful
-        </span>
-        <h1 className="mt-3 font-display text-2xl font-bold text-white">
-          Booking confirmed!
-        </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Your demo ticket reservation for{' '}
-          <span className="font-semibold text-slate-200">{event.title}</span>{' '}
-          is complete.
-        </p>
-
-        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm">
-          <div>
-            <dt className="text-slate-400">Event Date</dt>
-            <dd className="mt-0.5 font-medium text-slate-100">
-              {formatDateTime(event.startTime)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-400">Tickets</dt>
-            <dd className="mt-0.5 font-medium text-slate-100">
-              {confirmedBooking.tickets}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-400">Payment Mode</dt>
-            <dd className="mt-0.5 font-medium text-slate-100">
-              Demo ({paymentMethod.toUpperCase()})
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-400">Total Paid (Demo)</dt>
-            <dd className="mt-0.5 font-semibold text-emerald-300">
-              {formatPrice(confirmedBooking.totalPrice)}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to="/bookings"
-            className="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110"
-          >
-            View My Bookings
-          </Link>
-          <Link
-            to="/events"
-            className="rounded-xl border border-slate-700 px-5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
-          >
-            Back to events
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -212,16 +288,15 @@ export function BookEventPage() {
 
         {soldOut || started ? (
           <div className="mt-6 rounded-xl border border-amber-800/70 bg-amber-950/40 p-4 text-sm text-amber-200">
-            {soldOut ? 'This event is Sold out.' : 'This event has already started.'}
+            {soldOut
+              ? 'This event is Sold out.'
+              : 'This event has already started.'}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="event-date"
-                  className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400"
-                >
+                <label htmlFor="event-date" className={FIELD_LABEL_CLASS}>
                   Event date
                 </label>
                 <input
@@ -229,7 +304,7 @@ export function BookEventPage() {
                   type="date"
                   value={eventDateValue}
                   readOnly
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  className={FIELD_INPUT_CLASS}
                 />
                 <p className="mt-1 text-xs text-slate-400">
                   {formatDateTime(event.startTime)}
@@ -237,17 +312,14 @@ export function BookEventPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="ticket-count"
-                  className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400"
-                >
+                <label htmlFor="ticket-count" className={FIELD_LABEL_CLASS}>
                   Number of tickets
                 </label>
                 <select
                   id="ticket-count"
                   value={tickets}
                   onChange={(e) => setTickets(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  className={FIELD_INPUT_CLASS}
                 >
                   {Array.from({ length: maxTickets }, (_, i) => i + 1).map(
                     (n) => (
@@ -277,59 +349,17 @@ export function BookEventPage() {
               </div>
             </div>
 
-            <fieldset className="rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-4">
-              <legend className="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-                Demo Payment
-              </legend>
-              <p className="mb-3 text-xs text-slate-300">
-                Simulated checkout for testing — no real charge will be made.
-              </p>
-
-              <div className="space-y-2">
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-sm text-slate-200 hover:border-indigo-400/50">
-                  <input
-                    type="radio"
-                    name="demoPaymentMethod"
-                    value="card"
-                    checked={paymentMethod === 'card'}
-                    onChange={() => setPaymentMethod('card')}
-                    className="accent-indigo-500"
-                  />
-                  <span>Demo Card (•••• 4242)</span>
-                </label>
-
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-sm text-slate-200 hover:border-indigo-400/50">
-                  <input
-                    type="radio"
-                    name="demoPaymentMethod"
-                    value="upi"
-                    checked={paymentMethod === 'upi'}
-                    onChange={() => setPaymentMethod('upi')}
-                    className="accent-indigo-500"
-                  />
-                  <span>Demo UPI (demo@upi)</span>
-                </label>
-
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-sm text-slate-200 hover:border-indigo-400/50">
-                  <input
-                    type="radio"
-                    name="demoPaymentMethod"
-                    value="wallet"
-                    checked={paymentMethod === 'wallet'}
-                    onChange={() => setPaymentMethod('wallet')}
-                    className="accent-indigo-500"
-                  />
-                  <span>Demo Wallet</span>
-                </label>
-              </div>
-            </fieldset>
+            <DemoPaymentFieldset
+              selected={paymentMethod}
+              onChange={setPaymentMethod}
+            />
 
             {submitError && <ErrorBanner message={submitError} />}
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 transition hover:brightness-110 disabled:opacity-50"
+              className={`w-full ${PRIMARY_BUTTON_CLASS}`}
             >
               {submitting ? 'Processing demo payment…' : 'Confirm Demo Payment'}
             </button>
