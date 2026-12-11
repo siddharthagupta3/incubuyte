@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express, { type Express } from 'express';
 import { createAuthController } from './controllers/auth.controller.js';
 import { createBookingController } from './controllers/booking.controller.js';
@@ -19,6 +20,16 @@ import { JwtTokenService } from './services/token.service.js';
  */
 export function createApp(): Express {
   const app = express();
+  const allowedOrigins = process.env.CLIENT_ORIGIN?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.use(
+    cors(
+      allowedOrigins && allowedOrigins.length > 0
+        ? { origin: allowedOrigins }
+        : undefined
+    )
+  );
   app.use(express.json());
 
   const userRepository = new MongooseUserRepository();
