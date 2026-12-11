@@ -9,8 +9,13 @@ import type {
   EventSearchFilters,
   UpdateEventData,
 } from '../repositories/event.repository.js';
-
-const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+import {
+  assertValidObjectId,
+  parseNonNegativeNumber,
+  parsePositiveInteger,
+  requireNonBlankString,
+  trimOptional,
+} from '../utils/validation.js';
 
 export interface CreateEventInput {
   code?: unknown;
@@ -72,36 +77,6 @@ function toPublicEvent(event: EventRecord): PublicEvent {
   };
 }
 
-function trimOptional(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') {
-    return undefined;
-  }
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function requireNonBlankString(raw: unknown, fieldLabel: string): string {
-  const value = trimOptional(raw);
-  if (!value) {
-    throw new BadRequestError(`${fieldLabel} cannot be blank`);
-  }
-  return value;
-}
-
-function parsePositiveInteger(raw: unknown, fieldName: string): number {
-  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1) {
-    throw new BadRequestError(`${fieldName} must be an integer of at least 1`);
-  }
-  return raw;
-}
-
-function parseNonNegativeNumber(raw: unknown, fieldName: string): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
-    throw new BadRequestError(`${fieldName} must be a non-negative number`);
-  }
-  return raw;
-}
-
 function parseOptionalPrice(raw: unknown, fieldName: string): number | undefined {
   if (raw === undefined || raw === '') {
     return undefined;
@@ -131,12 +106,6 @@ function parseFutureDate(raw: unknown): Date {
     throw new BadRequestError('Start time must be a valid future date');
   }
   return startTime;
-}
-
-function assertValidEventId(id: string): void {
-  if (!OBJECT_ID_REGEX.test(id)) {
-    throw new BadRequestError('Invalid event id');
-  }
 }
 
 function buildEventUpdateData(input: UpdateEventInput): UpdateEventData {
@@ -254,7 +223,7 @@ export class EventService {
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<PublicEvent> {
-    assertValidEventId(id);
+    assertValidObjectId(id, 'event');
     const updateData = buildEventUpdateData(input);
 
     const existing = await this.eventRepository.findById(id);
@@ -288,7 +257,7 @@ export class EventService {
   }
 
   async addSeats(id: string, seatsInput: unknown): Promise<PublicEvent> {
-    assertValidEventId(id);
+    assertValidObjectId(id, 'event');
     const seats = parsePositiveInteger(seatsInput, 'seats');
     const updated = await this.eventRepository.addSeats(id, seats);
     if (!updated) {
@@ -298,7 +267,7 @@ export class EventService {
   }
 
   async deleteEvent(id: string): Promise<void> {
-    assertValidEventId(id);
+    assertValidObjectId(id, 'event');
     const deleted = await this.eventRepository.deleteById(id);
     if (!deleted) {
       throw new NotFoundError('Event not found');

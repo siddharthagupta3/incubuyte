@@ -9,8 +9,10 @@ import type {
   BookingStatus,
 } from '../repositories/booking.repository.js';
 import type { EventRepository } from '../repositories/event.repository.js';
-
-const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+import {
+  assertValidObjectId,
+  parsePositiveInteger,
+} from '../utils/validation.js';
 
 export interface BookTicketsInput {
   eventId?: unknown;
@@ -52,23 +54,13 @@ export class BookingService {
     userId: string,
     input: BookTicketsInput
   ): Promise<PublicBooking> {
-    const eventId = typeof input.eventId === 'string' ? input.eventId : '';
-    if (!OBJECT_ID_REGEX.test(eventId)) {
-      throw new BadRequestError('Invalid event id');
-    }
-
-    if (
-      typeof input.tickets !== 'number' ||
-      !Number.isInteger(input.tickets) ||
-      input.tickets < 1
-    ) {
-      throw new BadRequestError('tickets must be a whole number of at least 1');
-    }
+    const eventId = assertValidObjectId(input.eventId, 'event');
+    const tickets = parsePositiveInteger(input.tickets, 'tickets');
 
     const now = new Date();
     const reservedEvent = await this.eventRepository.reserveSeats(
       eventId,
-      input.tickets,
+      tickets,
       now
     );
 
@@ -83,11 +75,11 @@ export class BookingService {
       throw new ConflictError('Not enough seats available');
     }
 
-    const totalPrice = reservedEvent.price * input.tickets;
+    const totalPrice = reservedEvent.price * tickets;
     const booking = await this.bookingRepository.create({
       userId,
       eventId,
-      tickets: input.tickets,
+      tickets,
       totalPrice,
       bookingDate: now,
       status: 'confirmed',
