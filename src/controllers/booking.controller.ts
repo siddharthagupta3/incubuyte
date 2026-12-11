@@ -1,13 +1,6 @@
 import type { Request, Response } from 'express';
-import { UnauthorizedError } from '../errors/app-error.js';
 import type { BookingService } from '../services/booking.service.js';
-
-function getAuthenticatedUserId(req: Request): string {
-  if (!req.user?.sub) {
-    throw new UnauthorizedError('Authentication required');
-  }
-  return req.user.sub;
-}
+import { getAuthenticatedUserId, getParamId } from '../utils/http.js';
 
 /**
  * HTTP handlers for ticket booking endpoints.
@@ -28,10 +21,9 @@ export function createBookingController(bookingService: BookingService) {
       res.status(200).json({ bookings });
     },
     cancel: async (req: Request, res: Response): Promise<void> => {
-      const bookingId = typeof req.params.id === 'string' ? req.params.id : '';
       const booking = await bookingService.cancelBooking(
         getAuthenticatedUserId(req),
-        bookingId
+        getParamId(req)
       );
       res.status(200).json({ booking });
     },

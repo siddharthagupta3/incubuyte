@@ -65,18 +65,10 @@ export class BookingService {
       now
     );
 
-    if (!reservedEvent) {
-      const existingEvent = await this.eventRepository.findById(eventId);
-      if (!existingEvent) {
-        throw new NotFoundError('Event not found');
-      }
-      if (existingEvent.startTime.getTime() <= now.getTime()) {
-        throw new BadRequestError('Cannot book tickets for a past event');
-      }
-      throw new ConflictError('Not enough seats available');
-    }
+    const targetEvent =
+      reservedEvent ?? (await this.throwReservationFailure(eventId, now));
 
-    const totalPrice = reservedEvent.price * tickets;
+    const totalPrice = targetEvent.price * tickets;
     const booking = await this.bookingRepository.create({
       userId,
       eventId,
@@ -99,11 +91,7 @@ export class BookingService {
     bookingIdInput: string
   ): Promise<PublicBooking> {
     const bookingId = assertValidObjectId(bookingIdInput, 'booking');
-
-    const existingBooking = await this.bookingRepository.findById(bookingId);
-    if (!existingBooking) {
-      throw new NotFoundError('Booking not found');
-    }
+    const existingBooking = await this.findBookingOrThrow(bookingId);
 
     if (existingBooking.userId !== userId) {
       throw new ForbiddenError('Only the booking owner can cancel this booking');
@@ -113,14 +101,7 @@ export class BookingService {
       throw new ConflictError('Booking is already cancelled');
     }
 
-    const event = await this.eventRepository.findById(existingBooking.eventId);
-    if (!event) {
-      throw new NotFoundError('Event not found');
-    }
-
-    if (event.startTime.getTime() <= Date.now()) {
-      throw new BadRequestError('Cannot cancel booking after event has started');
-    }
+    await this.assertEventHasNotStarted(existingBooking.eventId);
 
     const cancelled =
       await this.bookingRepository.markCancelledIfConfirmed(bookingId);
@@ -134,5 +115,37 @@ export class BookingService {
     );
 
     return toPublicBooking(cancelled);
+  }
+
+  private async throwReservationFailure(
+    eventId: string,
+    now: Date
+  ): Promise<never> {
+    const existingEvent = await this.eventRepository.findById(eventId);
+    if (!existingEvent) {
+      throw new NotFoundError('Event not found');
+    }
+    if (existingEvent.startTime.getTime() <= now.getTime()) {
+      throw new BadRequestError('Cannot book tickets for a past event');
+    }
+    throw new ConflictError('Not enough seats available');
+  }
+
+  private async findBookingOrThrow(bookingId: string): Promise<BookingRecord> {
+    const booking = await this.bookingRepository.findById(bookingId);
+    if (!booking) {
+      throw new NotFoundError('Booking not found');
+    }
+    return booking;
+  }
+
+  private async assertEventHasNotStarted(eventId: string): Promise<void> {
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    if (event.startTime.getTime() <= Date.now()) {
+      throw new BadRequestError('Cannot cancel booking after event has started');
+    }
   }
 }

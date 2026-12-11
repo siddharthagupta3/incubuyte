@@ -1,9 +1,6 @@
 import type { Request, Response } from 'express';
 import type { EventService } from '../services/event.service.js';
-
-function getParamId(req: Request): string {
-  return typeof req.params.id === 'string' ? req.params.id : '';
-}
+import { getParamId } from '../utils/http.js';
 
 /**
  * HTTP handlers for event management endpoints.
