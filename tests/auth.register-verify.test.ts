@@ -26,7 +26,6 @@ describe('Register email verification & resend OTP', () => {
   let mongoServer: MongoMemoryServer;
   let previousOtpEnabled: string | undefined;
   const fakeEmailService = new FakeEmailService();
-  // @ts-expect-error createApp options are added in Feature 2 GREEN
   const app = createApp({ emailService: fakeEmailService, otpEnabled: true });
 
   beforeAll(async () => {

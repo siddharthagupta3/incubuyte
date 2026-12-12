@@ -75,6 +75,7 @@ describe('POST /api/auth/login', () => {
         name: 'Alice',
         email: 'alice@example.com',
         role: 'user',
+        isVerified: true,
       });
       expect(res.body.user.password).toBeUndefined();
       expect(res.body.user.passwordHash).toBeUndefined();
