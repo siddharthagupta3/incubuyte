@@ -5,6 +5,7 @@ import {
 } from '../errors/app-error.js';
 import type {
   OtpPurpose,
+  OtpRecord,
   OtpRepository,
 } from '../repositories/otp.repository.js';
 
@@ -12,9 +13,12 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_WRONG_ATTEMPTS = 5;
 
+function sha256Hex(input: string): string {
+  return crypto.createHash('sha256').update(input).digest('hex');
+}
+
 function hashOtpWithSalt(otp: string, salt: string): string {
-  const digest = crypto.createHash('sha256').update(`${salt}:${otp}`).digest('hex');
-  return `${salt}:${digest}`;
+  return `${salt}:${sha256Hex(`${salt}:${otp}`)}`;
 }
 
 function verifyOtpHash(otp: string, storedHash: string): boolean {
@@ -22,17 +26,47 @@ function verifyOtpHash(otp: string, storedHash: string): boolean {
   if (!salt || !expectedHex) {
     return false;
   }
-  const actualHex = crypto
-    .createHash('sha256')
-    .update(`${salt}:${otp}`)
-    .digest('hex');
 
   const expectedBuf = Buffer.from(expectedHex, 'hex');
-  const actualBuf = Buffer.from(actualHex, 'hex');
+  const actualBuf = Buffer.from(sha256Hex(`${salt}:${otp}`), 'hex');
   if (expectedBuf.length !== actualBuf.length) {
     return false;
   }
   return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
+function normalizeOtpEmail(rawEmail: string): string {
+  return rawEmail.trim().toLowerCase();
+}
+
+function assertCooldownElapsed(existing: OtpRecord | null, nowMs: number): void {
+  if (!existing) {
+    return;
+  }
+  const elapsed = nowMs - existing.lastSentAt.getTime();
+  if (elapsed < RESEND_COOLDOWN_MS) {
+    const waitSeconds = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+    throw new TooManyRequestsError(
+      `Please wait ${waitSeconds}s before requesting another OTP`
+    );
+  }
+}
+
+function assertOtpCanBeVerified(
+  record: OtpRecord | null,
+  nowMs: number
+): asserts record is OtpRecord {
+  if (!record || record.usedAt !== null) {
+    throw new BadRequestError('Invalid or expired OTP');
+  }
+  if (record.expiresAt.getTime() <= nowMs) {
+    throw new BadRequestError('OTP has expired');
+  }
+  if (record.attempts >= MAX_WRONG_ATTEMPTS) {
+    throw new BadRequestError(
+      'Too many invalid OTP attempts; please request a new OTP'
+    );
+  }
 }
 
 /**
@@ -43,31 +77,22 @@ export class OtpService {
   constructor(private readonly otpRepository: OtpRepository) {}
 
   async issueOtp(rawEmail: string, purpose: OtpPurpose): Promise<string> {
-    const email = rawEmail.trim().toLowerCase();
+    const email = normalizeOtpEmail(rawEmail);
     const nowMs = Date.now();
 
     const existing = await this.otpRepository.findByEmailAndPurpose(
       email,
       purpose
     );
-    if (existing) {
-      const elapsed = nowMs - existing.lastSentAt.getTime();
-      if (elapsed < RESEND_COOLDOWN_MS) {
-        const waitSeconds = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
-        throw new TooManyRequestsError(
-          `Please wait ${waitSeconds}s before requesting another OTP`
-        );
-      }
-    }
+    assertCooldownElapsed(existing, nowMs);
 
     const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
     const salt = crypto.randomBytes(16).toString('hex');
-    const otpHash = hashOtpWithSalt(otp, salt);
 
     await this.otpRepository.upsert({
       email,
       purpose,
-      otpHash,
+      otpHash: hashOtpWithSalt(otp, salt),
       expiresAt: new Date(nowMs + OTP_TTL_MS),
       lastSentAt: new Date(nowMs),
     });
@@ -80,27 +105,15 @@ export class OtpService {
     purpose: OtpPurpose,
     rawOtp: unknown
   ): Promise<void> {
-    const email = rawEmail.trim().toLowerCase();
+    const email = normalizeOtpEmail(rawEmail);
     const otp = typeof rawOtp === 'string' ? rawOtp.trim() : '';
+    const nowMs = Date.now();
 
     const record = await this.otpRepository.findByEmailAndPurpose(
       email,
       purpose
     );
-    if (!record || record.usedAt !== null) {
-      throw new BadRequestError('Invalid or expired OTP');
-    }
-
-    const nowMs = Date.now();
-    if (record.expiresAt.getTime() <= nowMs) {
-      throw new BadRequestError('OTP has expired');
-    }
-
-    if (record.attempts >= MAX_WRONG_ATTEMPTS) {
-      throw new BadRequestError(
-        'Too many invalid OTP attempts; please request a new OTP'
-      );
-    }
+    assertOtpCanBeVerified(record, nowMs);
 
     if (!/^\d{6}$/.test(otp) || !verifyOtpHash(otp, record.otpHash)) {
       await this.otpRepository.incrementAttempts(email, purpose);
