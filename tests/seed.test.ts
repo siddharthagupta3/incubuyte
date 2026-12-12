@@ -10,6 +10,8 @@ import {
 } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
 import { seedDatabase, SEED_ADMIN, SEED_USER } from '../src/seed.js';
 import { EventModel } from '../src/models/event.model.js';
 import { UserModel } from '../src/models/user.model.js';
@@ -119,5 +121,21 @@ describe('seedDatabase', () => {
     expect(refreshed!.startTime.getTime()).toBeGreaterThan(originalStart);
     expect(refreshed!.startTime.getTime()).toBeGreaterThan(futureNow);
     expect(refreshed!.availableSeats).toBe(firstPass!.totalSeats - 5);
+  });
+
+  it('prints "Seeded N events into <db name>" and returns all seeded events from GET /api/events', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const dbName = mongoose.connection.name;
+
+    await seedDatabase();
+
+    expect(logSpy).toHaveBeenCalledWith(`Seeded 10 events into ${dbName}`);
+    logSpy.mockRestore();
+
+    const app = createApp();
+    const res = await request(app).get('/api/events');
+
+    expect(res.status).toBe(200);
+    expect(res.body.events).toHaveLength(10);
   });
 });
