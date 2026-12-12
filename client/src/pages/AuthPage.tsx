@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../lib/api';
+import { MIN_PASSWORD_LENGTH, validateAuthForm } from '../lib/authValidation';
 import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
@@ -21,27 +22,6 @@ function tabButtonClass(active: boolean): string {
       ? 'bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white shadow-sm shadow-indigo-950/40'
       : 'text-slate-400 hover:text-slate-200'
   }`;
-}
-
-function validateAuthInput(
-  tab: AuthTab,
-  name: string,
-  email: string,
-  password: string
-): string | null {
-  if (tab === 'register' && !name.trim()) {
-    return 'Name is required.';
-  }
-  if (!email.trim()) {
-    return 'Email is required.';
-  }
-  if (tab === 'register' && password.length < 6) {
-    return 'Password must be at least 6 characters.';
-  }
-  if (!password) {
-    return 'Password is required.';
-  }
-  return null;
 }
 
 /**
@@ -74,9 +54,43 @@ export function AuthPage() {
     });
   };
 
+  const submitLogin = async (normalizedEmail: string) => {
+    const result = await login(normalizedEmail, password);
+    if ('otpRequired' in result && result.otpRequired) {
+      setOtpCooldown(result.resendCooldownSeconds ?? 0);
+      setOtpEmail(normalizedEmail);
+      return;
+    }
+    navigate(redirectTarget, { replace: true });
+  };
+
+  const submitRegister = async (normalizedEmail: string) => {
+    const result = await register(name.trim(), normalizedEmail, password);
+    if (result?.otpRequired) {
+      const targetEmail = result.user?.email ?? normalizedEmail;
+      navigate(`/verify-email?email=${encodeURIComponent(targetEmail)}`, {
+        replace: true,
+        state: {
+          email: targetEmail,
+          resendCooldownSeconds: result.resendCooldownSeconds ?? 0,
+          ...(protectedFrom ? { from: protectedFrom } : {}),
+        },
+      });
+      return;
+    }
+
+    navigate('/login', {
+      replace: true,
+      state: {
+        ...(protectedFrom ? { from: protectedFrom } : {}),
+        notice: 'Account created! You can now log in.',
+      },
+    });
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const validationError = validateAuthInput(activeTab, name, email, password);
+    const validationError = validateAuthForm(activeTab, name, email, password);
     if (validationError) {
       setError(validationError);
       return;
@@ -87,37 +101,10 @@ export function AuthPage() {
     try {
       const normalizedEmail = email.trim();
       if (activeTab === 'login') {
-        const result = await login(normalizedEmail, password);
-        if ('otpRequired' in result && result.otpRequired) {
-          setOtpCooldown(result.resendCooldownSeconds ?? 0);
-          setOtpEmail(normalizedEmail);
-          return;
-        }
-        navigate(redirectTarget, { replace: true });
-        return;
+        await submitLogin(normalizedEmail);
+      } else {
+        await submitRegister(normalizedEmail);
       }
-
-      const result = await register(name.trim(), normalizedEmail, password);
-      if (result?.otpRequired) {
-        const targetEmail = result.user?.email ?? normalizedEmail;
-        navigate(`/verify-email?email=${encodeURIComponent(targetEmail)}`, {
-          replace: true,
-          state: {
-            email: targetEmail,
-            resendCooldownSeconds: result.resendCooldownSeconds ?? 0,
-            ...(protectedFrom ? { from: protectedFrom } : {}),
-          },
-        });
-        return;
-      }
-
-      navigate('/login', {
-        replace: true,
-        state: {
-          ...(protectedFrom ? { from: protectedFrom } : {}),
-          notice: 'Account created! You can now log in.',
-        },
-      });
     } catch (err) {
       const fallback = activeTab === 'login' ? 'Login failed' : 'Registration failed';
       setError(err instanceof Error ? err.message : fallback);
@@ -240,7 +227,7 @@ export function AuthPage() {
             id="password"
             type="password"
             required
-            minLength={isLogin ? undefined : 6}
+            minLength={isLogin ? undefined : MIN_PASSWORD_LENGTH}
             autoComplete={isLogin ? 'current-password' : 'new-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
