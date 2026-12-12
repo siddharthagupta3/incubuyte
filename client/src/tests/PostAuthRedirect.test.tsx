@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
-import { LoginPage } from '../pages/LoginPage';
-import { RegisterPage } from '../pages/RegisterPage';
+import { AuthPage } from '../pages/AuthPage';
 import { VerifyEmailPage } from '../pages/VerifyEmailPage';
 
 vi.mock('../lib/api', async (importOriginal) => {
@@ -38,8 +37,8 @@ function renderAuthRouter(initialEntry = '/login') {
         <LocationDisplay />
         <Routes>
           <Route path="/" element={<div>Upcoming events home</div>} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/events" element={<div>Legacy events route</div>} />
           <Route

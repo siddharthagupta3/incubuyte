@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
-import { LoginPage } from '../pages/LoginPage';
+import { AuthPage } from '../pages/AuthPage';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 
 vi.mock('../lib/api', async (importOriginal) => {
@@ -34,7 +34,7 @@ function renderResetFlow(initialEntry = '/forgot-password') {
         <Routes>
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<AuthPage />} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>

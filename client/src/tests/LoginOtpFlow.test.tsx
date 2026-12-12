@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
-import { LoginPage } from '../pages/LoginPage';
+import { AuthPage } from '../pages/AuthPage';
 
 vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>();
@@ -34,7 +34,7 @@ function renderLoginFlow(
       <AuthProvider>
         <LocationDisplay />
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<AuthPage />} />
           <Route path="/events" element={<div>Event dashboard</div>} />
           <Route path="/bookings" element={<div>Bookings page</div>} />
           <Route path="/" element={<div>Landing page</div>} />

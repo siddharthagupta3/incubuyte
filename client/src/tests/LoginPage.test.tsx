@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
-import { LoginPage } from '../pages/LoginPage';
+import { AuthPage } from '../pages/AuthPage';
 
 vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>();
@@ -23,7 +23,7 @@ function renderLogin() {
     <MemoryRouter initialEntries={['/login']}>
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<AuthPage />} />
           <Route path="/" element={<div>Events home</div>} />
           <Route path="/bookings" element={<div>Bookings page</div>} />
         </Routes>
