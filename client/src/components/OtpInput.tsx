@@ -5,6 +5,22 @@ const OTP_LENGTH = 6;
 const DIGIT_BOX_CLASS =
   'h-12 w-10 sm:w-12 rounded-lg border border-slate-700 bg-slate-900 text-center font-mono text-lg font-semibold text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50';
 
+function applyDigits(
+  currentDigits: string[],
+  startIndex: number,
+  numericText: string
+): string {
+  const next = [...currentDigits];
+  for (
+    let offset = 0;
+    offset < numericText.length && startIndex + offset < OTP_LENGTH;
+    offset += 1
+  ) {
+    next[startIndex + offset] = numericText[offset];
+  }
+  return next.join('').slice(0, OTP_LENGTH);
+}
+
 interface OtpInputProps {
   value: string;
   onChange: (nextValue: string) => void;
@@ -48,19 +64,13 @@ export function OtpInput({
       return;
     }
 
-    const next = [...digits];
     if (cleaned.length > 1) {
-      for (let offset = 0; offset < cleaned.length && index + offset < OTP_LENGTH; offset += 1) {
-        next[index + offset] = cleaned[offset];
-      }
-      const joined = next.join('').slice(0, OTP_LENGTH);
-      onChange(joined);
+      onChange(applyDigits(digits, index, cleaned));
       focusBox(index + cleaned.length);
       return;
     }
 
-    next[index] = cleaned;
-    onChange(next.join('').slice(0, OTP_LENGTH));
+    onChange(applyDigits(digits, index, cleaned));
     if (index < OTP_LENGTH - 1) {
       focusBox(index + 1);
     }
@@ -94,12 +104,7 @@ export function OtpInput({
     e.preventDefault();
 
     const startIndex = pastedDigits.length >= OTP_LENGTH ? 0 : index;
-    const next = [...digits];
-    for (let offset = 0; offset < pastedDigits.length && startIndex + offset < OTP_LENGTH; offset += 1) {
-      next[startIndex + offset] = pastedDigits[offset];
-    }
-    const joined = next.join('').slice(0, OTP_LENGTH);
-    onChange(joined);
+    onChange(applyDigits(digits, startIndex, pastedDigits));
     focusBox(Math.min(startIndex + pastedDigits.length, OTP_LENGTH - 1));
   };
 
