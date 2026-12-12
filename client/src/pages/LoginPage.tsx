@@ -6,24 +6,20 @@ import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
+  getProtectedFrom,
+  getRedirectTarget,
+  type AuthLocationState,
 } from '../components/AuthFormLayout';
 import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner, SuccessBanner } from '../components/ui';
-
-const DEFAULT_HOME_PATH = '/';
-
-interface LoginLocationState {
-  from?: string;
-  notice?: string;
-}
 
 export function LoginPage() {
   const { login, verifyLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const locationState = location.state as LoginLocationState | null;
-  const from = locationState?.from ?? DEFAULT_HOME_PATH;
-  const infoMessage = locationState?.notice ?? null;
+  const protectedFrom = getProtectedFrom(location.state);
+  const from = getRedirectTarget(location.state);
+  const infoMessage = (location.state as AuthLocationState | null)?.notice ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -137,7 +133,7 @@ export function LoginPage() {
           No account?{' '}
           <Link
             to="/register"
-            state={locationState?.from ? { from: locationState.from } : undefined}
+            state={protectedFrom ? { from: protectedFrom } : undefined}
             className="text-indigo-400 hover:underline"
           >
             Sign up

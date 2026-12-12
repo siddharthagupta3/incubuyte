@@ -5,6 +5,7 @@ import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
+  getRedirectTarget,
 } from '../components/AuthFormLayout';
 import { OtpVerificationForm } from '../components/OtpVerificationForm';
 
@@ -22,7 +23,7 @@ export function VerifyEmailPage() {
   const state = location.state as VerifyEmailLocationState | null;
   const initialEmail = state?.email ?? searchParams.get('email') ?? '';
   const initialCooldown = state?.resendCooldownSeconds ?? 0;
-  const redirectTarget = state?.from ?? '/';
+  const redirectTarget = getRedirectTarget(state);
 
   const [email, setEmail] = useState(initialEmail);
   const [draftEmail, setDraftEmail] = useState('');

@@ -5,6 +5,7 @@ import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
+  getProtectedFrom,
 } from '../components/AuthFormLayout';
 import { ErrorBanner } from '../components/ui';
 
@@ -12,7 +13,7 @@ export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  const from = getProtectedFrom(location.state);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -114,7 +115,11 @@ export function RegisterPage() {
 
         <p className="text-center text-sm text-slate-400">
           Already have an account?{' '}
-          <Link to="/login" className="text-indigo-400 hover:underline">
+          <Link
+            to="/login"
+            state={from ? { from } : undefined}
+            className="text-indigo-400 hover:underline"
+          >
             Log in
           </Link>
         </p>

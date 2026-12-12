@@ -1,5 +1,28 @@
 import type { ReactNode } from 'react';
 
+export const DEFAULT_POST_AUTH_PATH = '/';
+
+export interface AuthLocationState {
+  from?: string;
+  notice?: string;
+}
+
+/**
+ * Resolves the post-authentication redirect path, restricting open redirects to internal routes.
+ */
+export function getRedirectTarget(
+  state: unknown,
+  fallback = DEFAULT_POST_AUTH_PATH
+): string {
+  const from = (state as AuthLocationState | null)?.from;
+  return typeof from === 'string' && from.startsWith('/') ? from : fallback;
+}
+
+export function getProtectedFrom(state: unknown): string | undefined {
+  const from = (state as AuthLocationState | null)?.from;
+  return typeof from === 'string' && from.startsWith('/') ? from : undefined;
+}
+
 export const AUTH_INPUT_CLASS =
   'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none';
 
