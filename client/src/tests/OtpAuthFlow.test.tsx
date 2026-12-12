@@ -51,7 +51,7 @@ function renderAuthApp(initialEntry = '/login') {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/" element={<div>Events home</div>} />
+          <Route path="/events" element={<div>Events home</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>

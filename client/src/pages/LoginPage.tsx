@@ -14,7 +14,7 @@ export function LoginPage() {
   const { login, verifyLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const from = (location.state as { from?: string } | null)?.from ?? '/events';
   const infoMessage = (location.state as { notice?: string } | null)?.notice ?? null;
 
   const [email, setEmail] = useState('');
