@@ -80,7 +80,7 @@ Backend `.env` (see `.env.example`):
 | `BREVO_SENDER_EMAIL` | When OTP active | — | Verified sender email in Brevo |
 | `BREVO_SENDER_NAME` | No | `IncubyteTickets` | Sender display name |
 
-Frontend `client/.env.example` proxies `/api` to `http://localhost:4000` in dev; set `VITE_API_BASE_URL` only when deploying frontend and backend on separate origins.
+Frontend `client/.env.example` proxies `/api` to `http://localhost:4000` in dev; set `VITE_API_URL` only when deploying frontend and backend on separate origins.
 
 ### Brevo Setup (for Real OTP Emails)
 

@@ -60,22 +60,19 @@ function toApiError(status: number, data: unknown): ApiError {
   return new ApiError(status, message);
 }
 
+function buildAuthHeaders(auth: boolean): Record<string, string> {
+  const token = auth ? getStoredToken() : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = false } = options;
-
-  const headers: Record<string, string> = {};
-  if (auth) {
-    const token = getStoredToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-  }
 
   try {
     const response = await apiClient.request<T>({
       url: path,
       method,
-      headers,
+      headers: buildAuthHeaders(auth),
       data: body,
     });
     if (response.status >= 400) {
