@@ -179,6 +179,8 @@ export async function seedDatabase(): Promise<{ eventsSeeded: number }> {
   for (const event of events) {
     await seedEvent(event);
   }
+  const dbName = mongoose.connection.name || 'unknown';
+  console.log(`Seeded ${events.length} events into ${dbName}`);
   return { eventsSeeded: events.length };
 }
 
@@ -194,9 +196,6 @@ if (invokedAsScript) {
   }
 
   await mongoose.connect(mongoUri);
-  const { eventsSeeded } = await seedDatabase();
-  console.log(
-    `Seeded admin (${SEED_ADMIN.email}) and user (${SEED_USER.email}) plus ${eventsSeeded} events.`
-  );
+  await seedDatabase();
   await mongoose.disconnect();
 }
