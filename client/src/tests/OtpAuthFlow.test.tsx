@@ -250,9 +250,10 @@ describe('OTP & Forgot Password Auth Flows', () => {
   });
 
   describe('ForgotPasswordPage and ResetPasswordPage', () => {
-    it('submits forgot-password request and links to reset-password with prefilled email', async () => {
+    it('submits forgot-password request and routes to reset-password with prefilled email', async () => {
       mockedForgotPassword.mockResolvedValue({
         message: 'If an account with that email exists, a password reset code has been sent.',
+        resendCooldownSeconds: 60,
       });
 
       const user = userEvent.setup();
@@ -265,12 +266,10 @@ describe('OTP & Forgot Password Auth Flows', () => {
       expect(
         await screen.findByText(/a password reset code has been sent/i)
       ).toBeInTheDocument();
-
-      const resetLink = screen.getByRole('link', { name: /enter reset code/i });
-      expect(resetLink).toHaveAttribute(
-        'href',
-        '/reset-password?email=alice%40example.com'
+      expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(
+        'alice@example.com'
       );
+      expect(screen.getByRole('button', { name: /resend code in 60s/i })).toBeDisabled();
     });
 
     it('resets password with OTP on ResetPasswordPage and shows error when resetPassword fails', async () => {
@@ -284,8 +283,9 @@ describe('OTP & Forgot Password Auth Flows', () => {
       const emailInput = screen.getByLabelText('Email') as HTMLInputElement;
       expect(emailInput.value).toBe('alice@example.com');
 
-      await user.type(screen.getByLabelText(/verification code/i), '222333');
-      await user.type(screen.getByLabelText(/new password/i), 'newpass123');
+      await user.type(screen.getByLabelText('OTP digit 1'), '222333');
+      await user.type(screen.getByLabelText(/^new password$/i), 'newpass123');
+      await user.type(screen.getByLabelText(/confirm password/i), 'newpass123');
       await user.click(screen.getByRole('button', { name: /reset password/i }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Invalid or expired OTP');
@@ -297,12 +297,9 @@ describe('OTP & Forgot Password Auth Flows', () => {
         otp: '222333',
         newPassword: 'newpass123',
       });
-      expect(
-        await screen.findByText(/password has been reset successfully/i)
-      ).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /back to log in/i })).toHaveAttribute(
-        'href',
-        '/login'
+      expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /password has been reset successfully/i
       );
     });
   });
