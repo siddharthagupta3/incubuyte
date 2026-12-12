@@ -286,10 +286,7 @@ export class AuthService {
   async forgotPassword(input: {
     email?: unknown;
   }): Promise<{ message: string }> {
-    const email = normalizeEmail(input.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new BadRequestError('Valid email is required');
-    }
+    const email = this.parseValidEmail(input.email);
 
     const user = await this.userRepository.findByEmail(email);
     if (user) {
@@ -307,14 +304,8 @@ export class AuthService {
     otp?: unknown;
     newPassword?: unknown;
   }): Promise<{ message: string }> {
-    const email = normalizeEmail(input.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new BadRequestError('Valid email is required');
-    }
-
-    if (typeof input.newPassword !== 'string' || input.newPassword.length < 6) {
-      throw new BadRequestError('Password must be at least 6 characters');
-    }
+    const email = this.parseValidEmail(input.email);
+    const newPassword = this.parseValidPassword(input.newPassword);
 
     await this.otpService.verifyOtp(email, 'reset_password', input.otp);
 
@@ -323,10 +314,25 @@ export class AuthService {
       throw new NotFoundError('User not found');
     }
 
-    const passwordHash = await bcrypt.hash(input.newPassword, 10);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.userRepository.updatePasswordHash(email, passwordHash);
 
     return { message: 'Password has been reset successfully.' };
+  }
+
+  private parseValidEmail(rawEmail: unknown): string {
+    const email = normalizeEmail(rawEmail);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError('Valid email is required');
+    }
+    return email;
+  }
+
+  private parseValidPassword(rawPassword: unknown): string {
+    if (typeof rawPassword !== 'string' || rawPassword.length < 6) {
+      throw new BadRequestError('Password must be at least 6 characters');
+    }
+    return rawPassword;
   }
 
   private issueTokenResult(user: UserRecord): { token: string; user: PublicUser } {
