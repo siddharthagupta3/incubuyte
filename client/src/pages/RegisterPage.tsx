@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../lib/api';
+import {
+  AUTH_INPUT_CLASS,
+  AUTH_SUBMIT_BUTTON_CLASS,
+  AuthFormLayout,
+} from '../components/AuthFormLayout';
 import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner } from '../components/ui';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -68,13 +70,11 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="font-display text-2xl font-bold text-white">Create your account</h1>
-      <p className="mt-1 text-sm text-slate-400">
-        Register to book tickets for upcoming events.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl shadow-black/30 backdrop-blur">
+    <AuthFormLayout
+      title="Create your account"
+      subtitle="Register to book tickets for upcoming events."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner message={error} />}
 
         <div>
@@ -88,7 +88,7 @@ export function RegisterPage() {
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             placeholder="Your name"
           />
         </div>
@@ -104,7 +104,7 @@ export function RegisterPage() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             placeholder="you@example.com"
           />
         </div>
@@ -121,7 +121,7 @@ export function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             placeholder="At least 6 characters"
           />
         </div>
@@ -129,7 +129,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110 disabled:opacity-50"
+          className={AUTH_SUBMIT_BUTTON_CLASS}
         >
           {submitting ? 'Creating account…' : 'Sign up'}
         </button>
@@ -141,6 +141,6 @@ export function RegisterPage() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthFormLayout>
   );
 }

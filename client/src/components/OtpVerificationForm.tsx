@@ -1,8 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ErrorBanner } from './ui';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center font-mono text-lg tracking-[0.4em] text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none';
+import { useState, type FormEvent } from 'react';
+import {
+  AUTH_OTP_INPUT_CLASS,
+  AUTH_SUBMIT_BUTTON_CLASS,
+  AuthFormLayout,
+} from './AuthFormLayout';
+import { ErrorBanner, SuccessBanner } from './ui';
+import { useCooldown } from '../hooks/useCooldown';
 
 interface OtpVerificationFormProps {
   email: string;
@@ -30,21 +33,12 @@ export function OtpVerificationForm({
   backLabel = 'Use a different email',
 }: OtpVerificationFormProps) {
   const [otp, setOtp] = useState('');
-  const [cooldown, setCooldown] = useState(initialCooldown);
+  const { seconds: cooldown, isCoolingDown, reset: resetCooldown } =
+    useCooldown(initialCooldown);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const countdownActive = cooldown > 0;
-
-  useEffect(() => {
-    if (!countdownActive) return;
-    const id = window.setInterval(() => {
-      setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [countdownActive]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -61,13 +55,13 @@ export function OtpVerificationForm({
   };
 
   const handleResend = async () => {
-    if (cooldown > 0 || resending) return;
+    if (isCoolingDown || resending) return;
     setResending(true);
     setError(null);
     setNotice(null);
     try {
       await onResend();
-      setCooldown(60);
+      resetCooldown(60);
       setNotice(`A fresh 6-digit code was sent to ${email}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend code');
@@ -77,20 +71,10 @@ export function OtpVerificationForm({
   };
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="font-display text-2xl font-bold text-white">{title}</h1>
-      <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
-
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl shadow-black/30 backdrop-blur"
-      >
+    <AuthFormLayout title={title} subtitle={subtitle}>
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner message={error} />}
-        {notice && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-3 py-2 text-sm text-emerald-200">
-            {notice}
-          </div>
-        )}
+        {notice && <SuccessBanner message={notice} />}
 
         <div>
           <label
@@ -108,7 +92,7 @@ export function OtpVerificationForm({
             required
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
-            className={inputClass}
+            className={`${AUTH_OTP_INPUT_CLASS} text-lg tracking-[0.4em]`}
             placeholder="000000"
           />
           <p className="mt-1.5 text-xs text-slate-400">
@@ -119,7 +103,7 @@ export function OtpVerificationForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition hover:brightness-110 disabled:opacity-50"
+          className={AUTH_SUBMIT_BUTTON_CLASS}
         >
           {submitting ? submittingLabel : submitLabel}
         </button>
@@ -127,11 +111,11 @@ export function OtpVerificationForm({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
           <button
             type="button"
-            disabled={cooldown > 0 || resending}
+            disabled={isCoolingDown || resending}
             onClick={handleResend}
             className="font-medium text-indigo-400 transition hover:text-indigo-300 disabled:cursor-not-allowed disabled:text-slate-500"
           >
-            {cooldown > 0
+            {isCoolingDown
               ? `Resend code in ${cooldown}s`
               : resending
                 ? 'Sending…'
@@ -149,6 +133,6 @@ export function OtpVerificationForm({
           )}
         </div>
       </form>
-    </div>
+    </AuthFormLayout>
   );
 }
