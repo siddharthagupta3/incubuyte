@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import * as api from '../lib/api';
+import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner } from '../components/ui';
 
 const inputClass =
@@ -13,6 +15,7 @@ export function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [verifyEmailTarget, setVerifyEmailTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,7 +24,12 @@ export function RegisterPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await register(name, email, password);
+      const normalizedEmail = email.trim();
+      const result = await register(name, normalizedEmail, password);
+      if (result?.otpRequired) {
+        setVerifyEmailTarget(result.user?.email ?? normalizedEmail);
+        return;
+      }
       navigate('/login', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -29,6 +37,35 @@ export function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  if (verifyEmailTarget) {
+    return (
+      <OtpVerificationForm
+        email={verifyEmailTarget}
+        title="Verify your email"
+        subtitle="Enter the 6-digit verification code sent to your inbox to activate your account."
+        submitLabel="Verify email"
+        submittingLabel="Verifying email…"
+        onVerify={async (otp) => {
+          await api.verifyEmail({ email: verifyEmailTarget, otp });
+          navigate('/login', {
+            replace: true,
+            state: { notice: 'Email verified! You can now log in.' },
+          });
+        }}
+        onResend={() =>
+          api
+            .resendOtp({ email: verifyEmailTarget, purpose: 'verify_email' })
+            .then(() => undefined)
+        }
+        onBack={() => {
+          setVerifyEmailTarget(null);
+          setError(null);
+        }}
+        backLabel="Back to registration"
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md">

@@ -1,19 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import * as api from '../lib/api';
+import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner } from '../components/ui';
 
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, verifyLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const infoMessage = (location.state as { notice?: string } | null)?.notice ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otpEmail, setOtpEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,7 +26,12 @@ export function LoginPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await login(email, password);
+      const normalizedEmail = email.trim();
+      const result = await login(normalizedEmail, password);
+      if ('otpRequired' in result && result.otpRequired) {
+        setOtpEmail(normalizedEmail);
+        return;
+      }
       navigate(from, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
@@ -30,6 +39,29 @@ export function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  if (otpEmail) {
+    return (
+      <OtpVerificationForm
+        email={otpEmail}
+        title="Verify your login"
+        subtitle="Enter the 6-digit login code we sent to your email."
+        submitLabel="Verify & log in"
+        submittingLabel="Verifying…"
+        onVerify={async (otp) => {
+          await verifyLogin(otpEmail, otp);
+          navigate(from, { replace: true });
+        }}
+        onResend={() =>
+          api.resendOtp({ email: otpEmail, purpose: 'login' }).then(() => undefined)
+        }
+        onBack={() => {
+          setOtpEmail(null);
+          setError(null);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md">
@@ -39,6 +71,11 @@ export function LoginPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl shadow-black/30 backdrop-blur">
+        {infoMessage && (
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-3 py-2 text-sm text-emerald-200">
+            {infoMessage}
+          </div>
+        )}
         {error && <ErrorBanner message={error} />}
 
         <div>
@@ -58,9 +95,14 @@ export function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-300">
-            Password
-          </label>
+          <div className="mb-1 flex items-center justify-between">
+            <label htmlFor="password" className="block text-sm font-medium text-slate-300">
+              Password
+            </label>
+            <Link to="/forgot-password" className="text-xs text-indigo-400 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
           <input
             id="password"
             type="password"

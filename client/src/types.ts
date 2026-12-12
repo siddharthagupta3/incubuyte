@@ -7,6 +7,21 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
+  isVerified?: boolean;
+}
+
+export type OtpPurpose = 'verify_email' | 'login' | 'reset_password';
+
+export interface AuthResult {
+  token: string;
+  user: PublicUser;
+}
+
+export type LoginResult = AuthResult | { otpRequired: true };
+
+export interface RegisterResult {
+  user: PublicUser;
+  otpRequired?: boolean;
 }
 
 export interface PublicEvent {

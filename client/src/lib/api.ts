@@ -1,9 +1,13 @@
 import type {
+  AuthResult,
   CreateEventPayload,
   EventSearchParams,
+  LoginResult,
+  OtpPurpose,
   PublicBooking,
   PublicEvent,
   PublicUser,
+  RegisterResult,
   UpdateEventPayload,
 } from '../types';
 
@@ -88,15 +92,50 @@ export function register(input: {
   name: string;
   email: string;
   password: string;
-}): Promise<{ user: PublicUser }> {
+}): Promise<RegisterResult> {
   return request('/api/auth/register', { method: 'POST', body: input });
+}
+
+export function verifyEmail(input: {
+  email: string;
+  otp: string;
+}): Promise<{ message: string; user?: PublicUser }> {
+  return request('/api/auth/verify-email', { method: 'POST', body: input });
+}
+
+export function resendOtp(input: {
+  email: string;
+  purpose: OtpPurpose;
+}): Promise<{ message: string }> {
+  return request('/api/auth/resend-otp', { method: 'POST', body: input });
 }
 
 export function login(input: {
   email: string;
   password: string;
-}): Promise<{ token: string; user: PublicUser }> {
+}): Promise<LoginResult> {
   return request('/api/auth/login', { method: 'POST', body: input });
+}
+
+export function verifyLogin(input: {
+  email: string;
+  otp: string;
+}): Promise<AuthResult> {
+  return request('/api/auth/login/verify', { method: 'POST', body: input });
+}
+
+export function forgotPassword(input: {
+  email: string;
+}): Promise<{ message: string }> {
+  return request('/api/auth/forgot-password', { method: 'POST', body: input });
+}
+
+export function resetPassword(input: {
+  email: string;
+  otp: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  return request('/api/auth/reset-password', { method: 'POST', body: input });
 }
 
 /* ------------------------------ Events ---------------------------- */
