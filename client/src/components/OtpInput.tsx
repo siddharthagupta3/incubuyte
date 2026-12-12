@@ -2,6 +2,44 @@ import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'reac
 
 const OTP_LENGTH = 6;
 
+export function isCompleteOtp(otp: string): boolean {
+  return /^\d{6}$/.test(otp.trim());
+}
+
+interface ResendCodeButtonProps {
+  cooldown: number;
+  isCoolingDown: boolean;
+  resending: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/**
+ * Shared resend-OTP button showing the active countdown timer while cooling down.
+ */
+export function ResendCodeButton({
+  cooldown,
+  isCoolingDown,
+  resending,
+  disabled = false,
+  onClick,
+}: ResendCodeButtonProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || isCoolingDown || resending}
+      onClick={onClick}
+      className="font-medium text-indigo-400 transition hover:text-indigo-300 disabled:cursor-not-allowed disabled:text-slate-500"
+    >
+      {isCoolingDown
+        ? `Resend code in ${cooldown}s`
+        : resending
+          ? 'Sending…'
+          : 'Resend code'}
+    </button>
+  );
+}
+
 const DIGIT_BOX_CLASS =
   'h-12 w-10 sm:w-12 rounded-lg border border-slate-700 bg-slate-900 text-center font-mono text-lg font-semibold text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50';
 

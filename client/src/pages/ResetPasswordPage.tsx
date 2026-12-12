@@ -6,7 +6,7 @@ import {
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
 } from '../components/AuthFormLayout';
-import { OtpInput } from '../components/OtpInput';
+import { isCompleteOtp, OtpInput, ResendCodeButton } from '../components/OtpInput';
 import { ErrorBanner, SuccessBanner } from '../components/ui';
 import { useCooldown } from '../hooks/useCooldown';
 
@@ -41,7 +41,7 @@ export function ResetPasswordPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleanedOtp = otp.trim();
-    if (cleanedOtp.length !== 6) {
+    if (!isCompleteOtp(cleanedOtp)) {
       setError('Please enter all 6 digits of your verification code.');
       return;
     }
@@ -177,18 +177,13 @@ export function ResetPasswordPage() {
         </button>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
-          <button
-            type="button"
-            disabled={!email.trim() || isCoolingDown || resending}
+          <ResendCodeButton
+            cooldown={cooldown}
+            isCoolingDown={isCoolingDown}
+            resending={resending}
+            disabled={!email.trim()}
             onClick={handleResend}
-            className="font-medium text-indigo-400 transition hover:text-indigo-300 disabled:cursor-not-allowed disabled:text-slate-500"
-          >
-            {isCoolingDown
-              ? `Resend code in ${cooldown}s`
-              : resending
-                ? 'Sending…'
-                : 'Resend code'}
-          </button>
+          />
 
           <Link to="/login" className="text-slate-400 hover:text-slate-200">
             Back to log in

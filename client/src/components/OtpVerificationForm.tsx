@@ -3,7 +3,7 @@ import {
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
 } from './AuthFormLayout';
-import { OtpInput } from './OtpInput';
+import { isCompleteOtp, OtpInput, ResendCodeButton } from './OtpInput';
 import { ErrorBanner, SuccessBanner } from './ui';
 import { useCooldown } from '../hooks/useCooldown';
 
@@ -43,7 +43,7 @@ export function OtpVerificationForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = otp.trim();
-    if (cleaned.length !== 6) {
+    if (!isCompleteOtp(cleaned)) {
       setError('Please enter all 6 digits of your verification code.');
       return;
     }
@@ -101,18 +101,12 @@ export function OtpVerificationForm({
         </button>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
-          <button
-            type="button"
-            disabled={isCoolingDown || resending}
+          <ResendCodeButton
+            cooldown={cooldown}
+            isCoolingDown={isCoolingDown}
+            resending={resending}
             onClick={handleResend}
-            className="font-medium text-indigo-400 transition hover:text-indigo-300 disabled:cursor-not-allowed disabled:text-slate-500"
-          >
-            {isCoolingDown
-              ? `Resend code in ${cooldown}s`
-              : resending
-                ? 'Sending…'
-                : 'Resend code'}
-          </button>
+          />
 
           {onBack && (
             <button
