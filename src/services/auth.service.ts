@@ -19,11 +19,12 @@ import type { TokenService } from './token.service.js';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
 const BCRYPT_ROUNDS = 10;
-const VALID_PURPOSES = new Set<OtpPurpose>([
-  'verify_email',
-  'login',
-  'reset_password',
-]);
+
+const PURPOSE_SUBJECT_LABELS: Record<OtpPurpose, string> = {
+  verify_email: 'Verify your email',
+  login: 'Your login OTP',
+  reset_password: 'Reset your password',
+};
 
 export interface RegisterInput {
   name?: unknown;
@@ -88,13 +89,15 @@ function toPublicUser(user: UserRecord): PublicUser {
   };
 }
 
+function isOtpPurpose(value: unknown): value is OtpPurpose {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(PURPOSE_SUBJECT_LABELS, value)
+  );
+}
+
 function buildOtpEmail(to: string, otp: string, purpose: OtpPurpose) {
-  const label =
-    purpose === 'verify_email'
-      ? 'Verify your email'
-      : purpose === 'login'
-        ? 'Your login OTP'
-        : 'Reset your password';
+  const label = PURPOSE_SUBJECT_LABELS[purpose];
   return {
     to,
     subject: `${label} — IncubyteTickets`,
@@ -123,6 +126,11 @@ export class AuthService {
 
   private isOtpEnabled(): boolean {
     return this.otpEnabledOverride ?? process.env.OTP_ENABLED !== 'false';
+  }
+
+  private async sendOtp(email: string, purpose: OtpPurpose): Promise<void> {
+    const otp = await this.otpService.issueOtp(email, purpose);
+    await this.emailService.sendEmail(buildOtpEmail(email, otp, purpose));
   }
 
   async register(input: RegisterInput): Promise<RegisterResult> {
@@ -158,10 +166,7 @@ export class AuthService {
     });
 
     if (otpEnabled) {
-      const otp = await this.otpService.issueOtp(email, 'verify_email');
-      await this.emailService.sendEmail(
-        buildOtpEmail(email, otp, 'verify_email')
-      );
+      await this.sendOtp(email, 'verify_email');
       return { user: toPublicUser(created), otpRequired: true };
     }
 
@@ -195,16 +200,15 @@ export class AuthService {
 
   async resendOtp(input: ResendOtpInput): Promise<{ message: string }> {
     const email = normalizeEmail(input.email);
-    const purpose = input.purpose as OtpPurpose;
-    if (!VALID_PURPOSES.has(purpose)) {
+    if (!isOtpPurpose(input.purpose)) {
       throw new BadRequestError('Invalid OTP purpose');
     }
+    const purpose = input.purpose;
 
     const user = await this.userRepository.findByEmail(email);
     if (purpose === 'reset_password') {
       if (user) {
-        const otp = await this.otpService.issueOtp(email, purpose);
-        await this.emailService.sendEmail(buildOtpEmail(email, otp, purpose));
+        await this.sendOtp(email, purpose);
       }
       return { message: 'If an account exists, an OTP has been sent' };
     }
@@ -219,8 +223,7 @@ export class AuthService {
       throw new ForbiddenError('Email not verified');
     }
 
-    const otp = await this.otpService.issueOtp(email, purpose);
-    await this.emailService.sendEmail(buildOtpEmail(email, otp, purpose));
+    await this.sendOtp(email, purpose);
     return { message: 'OTP sent' };
   }
 
