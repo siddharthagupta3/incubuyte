@@ -10,12 +10,20 @@ import {
 import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner, SuccessBanner } from '../components/ui';
 
+const DEFAULT_DASHBOARD_PATH = '/events';
+
+interface LoginLocationState {
+  from?: string;
+  notice?: string;
+}
+
 export function LoginPage() {
   const { login, verifyLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/events';
-  const infoMessage = (location.state as { notice?: string } | null)?.notice ?? null;
+  const locationState = location.state as LoginLocationState | null;
+  const from = locationState?.from ?? DEFAULT_DASHBOARD_PATH;
+  const infoMessage = locationState?.notice ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +31,8 @@ export function LoginPage() {
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const redirectAfterAuth = () => navigate(from, { replace: true });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -36,7 +46,7 @@ export function LoginPage() {
         setOtpEmail(normalizedEmail);
         return;
       }
-      navigate(from, { replace: true });
+      redirectAfterAuth();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -55,7 +65,7 @@ export function LoginPage() {
         initialCooldown={otpCooldown}
         onVerify={async (otp) => {
           await verifyLogin(otpEmail, otp);
-          navigate(from, { replace: true });
+          redirectAfterAuth();
         }}
         onResend={async () => {
           const res = await api.resendOtp({ email: otpEmail, purpose: 'login' });
