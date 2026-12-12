@@ -148,12 +148,18 @@ interface SeedUser {
   role: 'user' | 'admin';
 }
 
+const UPSERT_OPTIONS = {
+  upsert: true,
+  new: true,
+  setDefaultsOnInsert: true,
+} as const;
+
 async function seedUser(input: SeedUser): Promise<void> {
   const passwordHash = await bcrypt.hash(input.password, 10);
   await UserModel.findOneAndUpdate(
     { email: input.email },
     { name: input.name, passwordHash, role: input.role, isVerified: true },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    UPSERT_OPTIONS
   );
 }
 
@@ -164,14 +170,17 @@ async function seedEvent(event: SeedEvent): Promise<void> {
       $set: event,
       $setOnInsert: { availableSeats: event.totalSeats },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    UPSERT_OPTIONS
   );
 }
 
 /**
  * Idempotently seeds demo users and upcoming events. Safe to run multiple times.
  */
-export async function seedDatabase(): Promise<{ eventsSeeded: number }> {
+export async function seedDatabase(): Promise<{
+  eventsSeeded: number;
+  dbName: string;
+}> {
   await seedUser(SEED_ADMIN);
   await seedUser(SEED_USER);
 
@@ -181,14 +190,10 @@ export async function seedDatabase(): Promise<{ eventsSeeded: number }> {
   }
   const dbName = mongoose.connection.name || 'unknown';
   console.log(`Seeded ${events.length} events into ${dbName}`);
-  return { eventsSeeded: events.length };
+  return { eventsSeeded: events.length, dbName };
 }
 
-const invokedAsScript =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
-
-if (invokedAsScript) {
+async function runSeedCli(): Promise<void> {
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
     console.error('MONGO_URI is required to run the seed script.');
@@ -196,6 +201,17 @@ if (invokedAsScript) {
   }
 
   await mongoose.connect(mongoUri);
-  await seedDatabase();
-  await mongoose.disconnect();
+  try {
+    await seedDatabase();
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+const invokedAsScript =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (invokedAsScript) {
+  await runSeedCli();
 }
