@@ -30,7 +30,9 @@ describe('seedDatabase', () => {
     const user = await UserModel.findOne({ email: SEED_USER.email });
 
     expect(admin?.role).toBe('admin');
+    expect((admin as { isVerified?: boolean } | null)?.isVerified).toBe(true);
     expect(user?.role).toBe('user');
+    expect((user as { isVerified?: boolean } | null)?.isVerified).toBe(true);
     expect(await UserModel.countDocuments()).toBe(2);
   });
 
