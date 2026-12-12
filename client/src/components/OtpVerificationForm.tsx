@@ -15,7 +15,7 @@ interface OtpVerificationFormProps {
   submittingLabel?: string;
   initialCooldown?: number;
   onVerify: (otp: string) => Promise<void>;
-  onResend: () => Promise<void>;
+  onResend: () => Promise<number | void>;
   onBack?: () => void;
   backLabel?: string;
 }
@@ -26,7 +26,7 @@ export function OtpVerificationForm({
   subtitle,
   submitLabel,
   submittingLabel = 'Verifying…',
-  initialCooldown = 60,
+  initialCooldown = 0,
   onVerify,
   onResend,
   onBack,
@@ -60,8 +60,8 @@ export function OtpVerificationForm({
     setError(null);
     setNotice(null);
     try {
-      await onResend();
-      resetCooldown(60);
+      const nextCooldown = await onResend();
+      resetCooldown(typeof nextCooldown === 'number' ? nextCooldown : 0);
       setNotice(`A fresh 6-digit code was sent to ${email}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend code');

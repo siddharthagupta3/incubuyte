@@ -12,6 +12,7 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -24,6 +25,7 @@ export function ForgotPasswordPage() {
       const res = await api.forgotPassword({ email: normalized });
       setSubmittedEmail(normalized);
       setConfirmation(res.message);
+      setResendCooldown(res.resendCooldownSeconds ?? 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed');
     } finally {
@@ -41,6 +43,7 @@ export function ForgotPasswordPage() {
           <SuccessBanner message={confirmation} />
           <Link
             to={`/reset-password?email=${encodeURIComponent(submittedEmail ?? '')}`}
+            state={{ resendCooldownSeconds: resendCooldown }}
             className={`block text-center ${AUTH_SUBMIT_BUTTON_CLASS}`}
           >
             Enter reset code

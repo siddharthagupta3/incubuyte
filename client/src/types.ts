@@ -17,11 +17,14 @@ export interface AuthResult {
   user: PublicUser;
 }
 
-export type LoginResult = AuthResult | { otpRequired: true };
+export type LoginResult =
+  | AuthResult
+  | { otpRequired: true; resendCooldownSeconds?: number };
 
 export interface RegisterResult {
   user: PublicUser;
   otpRequired?: boolean;
+  resendCooldownSeconds?: number;
 }
 
 export interface PublicEvent {

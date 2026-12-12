@@ -79,7 +79,10 @@ describe('Login with OTP (POST /api/auth/login & /api/auth/login/verify)', () =>
         .send({ email: 'alice@example.com', password: 'password123' });
 
       expect(loginRes.status).toBe(200);
-      expect(loginRes.body).toEqual({ otpRequired: true });
+      expect(loginRes.body).toEqual({
+        otpRequired: true,
+        resendCooldownSeconds: 60,
+      });
       expect(loginRes.body.token).toBeUndefined();
 
       expect(fakeEmailService.sentEmails).toHaveLength(1);

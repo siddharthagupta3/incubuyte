@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import * as api from '../lib/api';
 import {
   AUTH_INPUT_CLASS,
@@ -12,14 +12,17 @@ import { useCooldown } from '../hooks/useCooldown';
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const initialEmail = searchParams.get('email') ?? '';
+  const initialCooldown =
+    (location.state as { resendCooldownSeconds?: number } | null)
+      ?.resendCooldownSeconds ?? 0;
 
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const { seconds: cooldown, isCoolingDown, reset: resetCooldown } = useCooldown(
-    initialEmail ? 60 : 0
-  );
+  const { seconds: cooldown, isCoolingDown, reset: resetCooldown } =
+    useCooldown(initialCooldown);
   const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +55,8 @@ export function ResetPasswordPage() {
     setError(null);
     setResendNotice(null);
     try {
-      await api.forgotPassword({ email: trimmed });
-      resetCooldown(60);
+      const res = await api.forgotPassword({ email: trimmed });
+      resetCooldown(res.resendCooldownSeconds ?? 0);
       setResendNotice('A new reset code was sent if the account exists.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend reset code');

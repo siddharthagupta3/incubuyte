@@ -114,7 +114,7 @@ describe('Forgot & Reset Password (POST /api/auth/forgot-password & /api/auth/re
         .post('/api/auth/login')
         .send({ email: 'alice@example.com', password: 'newSecurePassword1' });
       expect(newLoginRes.status).toBe(200);
-      expect(newLoginRes.body).toEqual({ otpRequired: true });
+      expect(newLoginRes.body).toMatchObject({ otpRequired: true });
     });
   });
 

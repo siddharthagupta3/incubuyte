@@ -63,10 +63,11 @@ export interface PublicUser {
 export interface RegisterResult {
   user: PublicUser;
   otpRequired?: boolean;
+  resendCooldownSeconds?: number;
 }
 
 export type LoginResult =
-  | { otpRequired: true }
+  | { otpRequired: true; resendCooldownSeconds: number }
   | {
       token: string;
       user: PublicUser;
@@ -174,7 +175,11 @@ export class AuthService {
 
     if (otpEnabled) {
       await this.sendOtp(email, 'verify_email');
-      return { user: toPublicUser(created), otpRequired: true };
+      return {
+        user: toPublicUser(created),
+        otpRequired: true,
+        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+      };
     }
 
     return { user: toPublicUser(created) };
@@ -205,7 +210,9 @@ export class AuthService {
     };
   }
 
-  async resendOtp(input: ResendOtpInput): Promise<{ message: string }> {
+  async resendOtp(
+    input: ResendOtpInput
+  ): Promise<{ message: string; resendCooldownSeconds: number }> {
     const email = normalizeEmail(input.email);
     if (!isOtpPurpose(input.purpose)) {
       throw new BadRequestError('Invalid OTP purpose');
@@ -217,7 +224,10 @@ export class AuthService {
       if (user) {
         await this.sendOtp(email, purpose);
       }
-      return { message: 'If an account exists, an OTP has been sent' };
+      return {
+        message: 'If an account exists, an OTP has been sent',
+        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+      };
     }
 
     if (!user) {
@@ -231,7 +241,10 @@ export class AuthService {
     }
 
     await this.sendOtp(email, purpose);
-    return { message: 'OTP sent' };
+    return {
+      message: 'OTP sent',
+      resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+    };
   }
 
   async login(input: LoginInput): Promise<LoginResult> {
@@ -259,7 +272,10 @@ export class AuthService {
         );
       }
       await this.sendOtp(email, 'login');
-      return { otpRequired: true };
+      return {
+        otpRequired: true,
+        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+      };
     }
 
     return this.issueTokenResult(user);
@@ -285,7 +301,7 @@ export class AuthService {
 
   async forgotPassword(input: {
     email?: unknown;
-  }): Promise<{ message: string }> {
+  }): Promise<{ message: string; resendCooldownSeconds: number }> {
     const email = this.parseValidEmail(input.email);
 
     const user = await this.userRepository.findByEmail(email);
@@ -296,6 +312,7 @@ export class AuthService {
     return {
       message:
         'If an account with that email exists, a password reset code has been sent.',
+      resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
     };
   }
 

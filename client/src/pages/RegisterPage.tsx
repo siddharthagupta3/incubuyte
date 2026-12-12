@@ -18,6 +18,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [verifyEmailTarget, setVerifyEmailTarget] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,6 +30,7 @@ export function RegisterPage() {
       const normalizedEmail = email.trim();
       const result = await register(name, normalizedEmail, password);
       if (result?.otpRequired) {
+        setOtpCooldown(result.resendCooldownSeconds ?? 0);
         setVerifyEmailTarget(result.user?.email ?? normalizedEmail);
         return;
       }
@@ -48,6 +50,7 @@ export function RegisterPage() {
         subtitle="Enter the 6-digit verification code sent to your inbox to activate your account."
         submitLabel="Verify email"
         submittingLabel="Verifying email…"
+        initialCooldown={otpCooldown}
         onVerify={async (otp) => {
           await api.verifyEmail({ email: verifyEmailTarget, otp });
           navigate('/login', {
@@ -55,11 +58,13 @@ export function RegisterPage() {
             state: { notice: 'Email verified! You can now log in.' },
           });
         }}
-        onResend={() =>
-          api
-            .resendOtp({ email: verifyEmailTarget, purpose: 'verify_email' })
-            .then(() => undefined)
-        }
+        onResend={async () => {
+          const res = await api.resendOtp({
+            email: verifyEmailTarget,
+            purpose: 'verify_email',
+          });
+          return res.resendCooldownSeconds;
+        }}
         onBack={() => {
           setVerifyEmailTarget(null);
           setError(null);

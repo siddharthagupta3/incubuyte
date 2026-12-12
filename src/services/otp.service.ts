@@ -10,8 +10,20 @@ import type {
 } from '../repositories/otp.repository.js';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
-const RESEND_COOLDOWN_MS = 60 * 1000;
+const DEFAULT_RESEND_COOLDOWN_SECONDS = 60;
 const MAX_WRONG_ATTEMPTS = 5;
+
+function readCooldownSeconds(): number {
+  const raw = process.env.OTP_RESEND_COOLDOWN_SECONDS;
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_RESEND_COOLDOWN_SECONDS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return DEFAULT_RESEND_COOLDOWN_SECONDS;
+  }
+  return parsed;
+}
 
 function sha256Hex(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
@@ -39,13 +51,17 @@ function normalizeOtpEmail(rawEmail: string): string {
   return rawEmail.trim().toLowerCase();
 }
 
-function assertCooldownElapsed(existing: OtpRecord | null, nowMs: number): void {
+function assertCooldownElapsed(
+  existing: OtpRecord | null,
+  nowMs: number,
+  cooldownMs: number
+): void {
   if (!existing) {
     return;
   }
   const elapsed = nowMs - existing.lastSentAt.getTime();
-  if (elapsed < RESEND_COOLDOWN_MS) {
-    const waitSeconds = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+  if (elapsed < cooldownMs) {
+    const waitSeconds = Math.ceil((cooldownMs - elapsed) / 1000);
     throw new TooManyRequestsError(
       `Please wait ${waitSeconds}s before requesting another OTP`
     );
@@ -76,15 +92,20 @@ function assertOtpCanBeVerified(
 export class OtpService {
   constructor(private readonly otpRepository: OtpRepository) {}
 
+  getResendCooldownSeconds(): number {
+    return readCooldownSeconds();
+  }
+
   async issueOtp(rawEmail: string, purpose: OtpPurpose): Promise<string> {
     const email = normalizeOtpEmail(rawEmail);
     const nowMs = Date.now();
+    const cooldownMs = this.getResendCooldownSeconds() * 1000;
 
     const existing = await this.otpRepository.findByEmailAndPurpose(
       email,
       purpose
     );
-    assertCooldownElapsed(existing, nowMs);
+    assertCooldownElapsed(existing, nowMs, cooldownMs);
 
     const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
     const salt = crypto.randomBytes(16).toString('hex');

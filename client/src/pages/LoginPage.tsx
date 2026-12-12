@@ -20,6 +20,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,6 +32,7 @@ export function LoginPage() {
       const normalizedEmail = email.trim();
       const result = await login(normalizedEmail, password);
       if ('otpRequired' in result && result.otpRequired) {
+        setOtpCooldown(result.resendCooldownSeconds ?? 0);
         setOtpEmail(normalizedEmail);
         return;
       }
@@ -50,13 +52,15 @@ export function LoginPage() {
         subtitle="Enter the 6-digit login code we sent to your email."
         submitLabel="Verify & log in"
         submittingLabel="Verifying…"
+        initialCooldown={otpCooldown}
         onVerify={async (otp) => {
           await verifyLogin(otpEmail, otp);
           navigate(from, { replace: true });
         }}
-        onResend={() =>
-          api.resendOtp({ email: otpEmail, purpose: 'login' }).then(() => undefined)
-        }
+        onResend={async () => {
+          const res = await api.resendOtp({ email: otpEmail, purpose: 'login' });
+          return res.resendCooldownSeconds;
+        }}
         onBack={() => {
           setOtpEmail(null);
           setError(null);

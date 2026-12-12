@@ -74,7 +74,7 @@ describe('OTP & Forgot Password Auth Flows', () => {
     });
 
     it('shows the OTP screen when login returns { otpRequired: true } and logs in after verifyLogin', async () => {
-      mockedLogin.mockResolvedValue({ otpRequired: true });
+      mockedLogin.mockResolvedValue({ otpRequired: true, resendCooldownSeconds: 60 });
       mockedVerifyLogin.mockResolvedValue({
         token: 'otp-jwt-token',
         user: { id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'user' },
@@ -121,8 +121,8 @@ describe('OTP & Forgot Password Auth Flows', () => {
 
     it('enables resend button after 60s countdown and calls resendOtp for login', async () => {
       vi.useFakeTimers();
-      mockedLogin.mockResolvedValue({ otpRequired: true });
-      mockedResendOtp.mockResolvedValue({ message: 'OTP resent' });
+      mockedLogin.mockResolvedValue({ otpRequired: true, resendCooldownSeconds: 60 });
+      mockedResendOtp.mockResolvedValue({ message: 'OTP resent', resendCooldownSeconds: 60 });
 
       renderAuthApp('/login');
 
