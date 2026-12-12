@@ -7,8 +7,11 @@ A full-stack Event Ticket Booking application built with strict **Test-Driven De
 ## Features
 
 - **Authentication & Authorization**
-  - User registration (`POST /api/auth/register`) with email normalization, duplicate check, and `bcryptjs` password hashing
-  - JWT login (`POST /api/auth/login`) returning signed Bearer tokens (`1h` expiry)
+  - User registration (`POST /api/auth/register`) with email normalization, duplicate check, `bcryptjs` password hashing, and 6-digit email verification OTP (`POST /api/auth/verify-email`)
+  - Two-step login with 6-digit email OTP (`POST /api/auth/login` -> `POST /api/auth/login/verify`) returning signed Bearer tokens (`1h` expiry)
+  - OTP security guarantees: `crypto.randomInt` 6-digit codes stored only as salted SHA-256 hashes, 10-minute expiry, single-use invalidation, max 5 failed attempts, 60-second resend cooldown (`POST /api/auth/resend-otp`), and per-purpose isolation (`verify_email`, `login`, `reset_password`)
+  - Forgot & reset password (`POST /api/auth/forgot-password` with generic 200 anti-enumeration response, `POST /api/auth/reset-password`)
+  - Toggleable `OTP_ENABLED` flag (defaults to `true`; set `false` for instant register/login without OTP) and pluggable `EmailService` (Brevo HTTP API v3 in production, `FakeEmailService` in tests)
   - Role-based access control (`user` and `admin` roles) with `requireAuth` and `requireAdmin` guards
 - **Event Management**
   - Browse upcoming events sorted chronologically (`GET /api/events`)
@@ -22,6 +25,7 @@ A full-stack Event Ticket Booking application built with strict **Test-Driven De
   - Owner-only cancellation before event start (`POST /api/bookings/:id/cancel`) with atomic status transition and seat restoration
 - **Frontend UI (`client/`)**
   - Public marketing landing page with full-width hero and featured upcoming events
+  - Auth flows with email OTP verification after signup & login, 60s resend countdown timer, and Forgot Password / Reset Password screens
   - Auth-gated event browsing & filtering, ticket booking, My Bookings management, and Admin dashboard
 
 ---
@@ -47,20 +51,20 @@ A full-stack Event Ticket Booking application built with strict **Test-Driven De
 │   ├── controllers/            # HTTP request/response handlers
 │   ├── errors/                 # Operational AppError classes
 │   ├── middleware/             # JWT auth, admin guard, centralized error handler
-│   ├── models/                 # Mongoose schemas (User, Event, Booking)
+│   ├── models/                 # Mongoose schemas (User, Event, Booking, Otp)
 │   ├── repositories/           # Repository interfaces & Mongoose implementations
 │   ├── routes/                 # Express routers (/api/auth, /api/events, /api/bookings)
-│   ├── services/               # Business logic & JWT token service
+│   ├── services/               # Auth, Event, Booking, Otp, Brevo Email, Token services
 │   └── utils/                  # Shared validation & HTTP request helpers
 ├── tests/                      # Backend integration tests (Vitest + Supertest + mongodb-memory-server)
 ├── client/                     # Frontend React + Vite + Tailwind app
 │   ├── public/                 # Static assets (e.g. hero-bg.jpg)
 │   └── src/
-│       ├── components/         # Navbar, Hero, EventCard, EventFormModal, route guards
+│       ├── components/         # Navbar, Hero, EventCard, OtpVerificationForm, route guards
 │       ├── context/            # AuthContext (JWT & user persistence)
-│       ├── hooks/              # useEvents, useBookings
+│       ├── hooks/              # useEvents, useBookings, useCooldown
 │       ├── lib/                # API client & formatters
-│       ├── pages/              # LandingPage, LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
+│       ├── pages/              # Landing, Login, Register, ForgotPassword, ResetPassword, Events, BookEvent, MyBookings, Admin
 │       └── tests/              # Frontend Vitest + React Testing Library tests
 ├── .env.example                # Backend environment template
 ├── package.json                # Backend scripts & dependencies
@@ -102,8 +106,26 @@ Backend environment variables (`.env`):
 | `PORT` | No | `4000` | Port the Express API server listens on |
 | `JWT_SECRET` | No (set in prod) | dev fallback | Secret key used to sign and verify JWTs |
 | `CLIENT_ORIGIN` | No | allow all | Comma-separated allowed CORS origins (e.g. `http://localhost:5173`) |
+| `OTP_ENABLED` | No | `true` | Enforce email OTP verification on registration and login (`false` disables OTP) |
+| `BREVO_API_KEY` | When OTP active | — | Brevo transactional API v3 key sent in `api-key` header |
+| `BREVO_SENDER_EMAIL` | When OTP active | — | Verified sender email address in your Brevo account |
+| `BREVO_SENDER_NAME` | No | `IncubyteTickets` | Display name used in outgoing OTP emails |
 
 Frontend dev server proxies `/api` to `http://localhost:4000` via `client/vite.config.ts`. See `client/.env.example` if deploying the frontend on a separate origin (`VITE_API_BASE_URL`).
+
+#### Setting up Brevo for OTP Emails
+
+To send real OTP verification and password-reset emails in development or production:
+
+1. **Create a Brevo account** at [brevo.com](https://www.brevo.com) (the free tier supports transactional emails via API).
+2. **Verify your sender email**:
+   - Open **Senders, Domains & Dedicated IPs** -> **Senders** -> **Add a sender**.
+   - Enter your name and sender email address, then click the verification link Brevo sends to that inbox.
+   - Copy that exact verified email into `BREVO_SENDER_EMAIL` in `.env` (unverified senders are rejected by Brevo).
+3. **Create an API key**:
+   - Open your account menu (top right) -> **SMTP & API** -> **API Keys** tab -> **Generate a new API key**.
+   - Name the key (e.g. `incubuyte-local`), copy it immediately, and paste it into `BREVO_API_KEY` in `.env`. **Never commit `.env` or your key.**
+4. **Optional local bypass**: If you want to run locally without configuring Brevo, set `OTP_ENABLED=false` in `.env` (seeded accounts `admin@incubyte.dev` and `user@incubyte.dev` are already pre-verified).
 
 ### 3. Seed Demo Data (Optional)
 
@@ -179,8 +201,13 @@ All protected endpoints require `Authorization: Bearer <token>`. Error responses
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Public | Register a new user (`role` is always `'user'`) |
-| `POST` | `/api/auth/login` | Public | Authenticate and receive `{ token, user }` |
+| `POST` | `/api/auth/register` | Public | Register a new user (`role` is `'user'`); when `OTP_ENABLED=true`, creates unverified user and sends `verify_email` OTP |
+| `POST` | `/api/auth/verify-email` | Public | Verify email with `{ email, otp }` to activate account |
+| `POST` | `/api/auth/resend-otp` | Public | Resend a 6-digit OTP (`{ email, purpose }`, 60s cooldown) |
+| `POST` | `/api/auth/login` | Public | Validate password; returns `{ otpRequired: true }` and sends `login` OTP when `OTP_ENABLED=true`, or `{ token, user }` when `false` |
+| `POST` | `/api/auth/login/verify` | Public | Verify `{ email, otp }` for `login` and return `{ token, user }` |
+| `POST` | `/api/auth/forgot-password` | Public | Send `reset_password` OTP if user exists; always returns generic `200` to prevent email enumeration |
+| `POST` | `/api/auth/reset-password` | Public | Reset password with `{ email, otp, newPassword }` (min 6 chars, invalidates OTP after use) |
 
 ### Events (`/api/events`)
 
