@@ -1,3 +1,4 @@
+import axios from 'axios';
 import type {
   AuthResult,
   CreateEventPayload,
@@ -12,8 +13,13 @@ import type {
   UpdateEventPayload,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+const API_BASE = import.meta.env.VITE_API_URL ?? '';
 const TOKEN_KEY = 'incubyte.token';
+
+export const apiClient = axios.create({
+  baseURL: API_BASE,
+  headers: { 'Content-Type': 'application/json' },
+});
 
 export class ApiError extends Error {
   constructor(
@@ -43,10 +49,21 @@ interface RequestOptions {
   auth?: boolean;
 }
 
+function toApiError(status: number, data: unknown): ApiError {
+  const message =
+    typeof data === 'object' &&
+    data !== null &&
+    'error' in data &&
+    typeof (data as { error: unknown }).error === 'string'
+      ? (data as { error: string }).error
+      : `Request failed with status ${status}`;
+  return new ApiError(status, message);
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = false } = options;
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {};
   if (auth) {
     const token = getStoredToken();
     if (token) {
@@ -54,26 +71,23 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data: unknown = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message =
-      typeof data === 'object' &&
-      data !== null &&
-      'error' in data &&
-      typeof (data as { error: unknown }).error === 'string'
-        ? (data as { error: string }).error
-        : `Request failed with status ${response.status}`;
-    throw new ApiError(response.status, message);
+  try {
+    const response = await apiClient.request<T>({
+      url: path,
+      method,
+      headers,
+      data: body,
+    });
+    if (response.status >= 400) {
+      throw toApiError(response.status, response.data);
+    }
+    return response.data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response) {
+      throw toApiError(err.response.status, err.response.data);
+    }
+    throw err;
   }
-
-  return data as T;
 }
 
 function withQuery(path: string, params: EventSearchParams): string {

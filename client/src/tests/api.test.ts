@@ -67,13 +67,15 @@ describe('API axios client & VITE_API_URL configuration', () => {
       });
     apiClient.defaults.adapter = adapterSpy;
 
-    await createBooking('event-1', 2);
+    await createBooking({ eventId: 'event-1', tickets: 2 });
 
     const firstConfig = adapterSpy.mock.calls[0][0];
     expect(firstConfig.headers?.Authorization).toBe('Bearer test-jwt-token');
     expect(firstConfig.url).toBe('/api/bookings');
 
-    await expect(createBooking('event-1', 99)).rejects.toThrow(ApiError);
+    await expect(
+      createBooking({ eventId: 'event-1', tickets: 99 })
+    ).rejects.toThrow(ApiError);
     await expect(
       (async () => {
         adapterSpy.mockResolvedValueOnce({
@@ -83,7 +85,7 @@ describe('API axios client & VITE_API_URL configuration', () => {
           config: {},
           data: { error: 'Not enough seats available' },
         });
-        return createBooking('event-1', 99);
+        return createBooking({ eventId: 'event-1', tickets: 99 });
       })()
     ).rejects.toMatchObject({
       status: 400,
