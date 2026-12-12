@@ -12,6 +12,11 @@ export interface PublicUser {
 
 export type OtpPurpose = 'verify_email' | 'login' | 'reset_password';
 
+export interface OtpActionResponse {
+  message: string;
+  resendCooldownSeconds?: number;
+}
+
 export interface AuthResult {
   token: string;
   user: PublicUser;

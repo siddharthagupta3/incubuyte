@@ -136,9 +136,10 @@ export class AuthService {
     return this.otpEnabledOverride ?? process.env.OTP_ENABLED !== 'false';
   }
 
-  private async sendOtp(email: string, purpose: OtpPurpose): Promise<void> {
+  private async sendOtp(email: string, purpose: OtpPurpose): Promise<number> {
     const otp = await this.otpService.issueOtp(email, purpose);
     await this.emailService.sendEmail(buildOtpEmail(email, otp, purpose));
+    return this.otpService.getResendCooldownSeconds();
   }
 
   async register(input: RegisterInput): Promise<RegisterResult> {
@@ -174,11 +175,11 @@ export class AuthService {
     });
 
     if (otpEnabled) {
-      await this.sendOtp(email, 'verify_email');
+      const resendCooldownSeconds = await this.sendOtp(email, 'verify_email');
       return {
         user: toPublicUser(created),
         otpRequired: true,
-        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+        resendCooldownSeconds,
       };
     }
 
@@ -221,12 +222,12 @@ export class AuthService {
 
     const user = await this.userRepository.findByEmail(email);
     if (purpose === 'reset_password') {
-      if (user) {
-        await this.sendOtp(email, purpose);
-      }
+      const resendCooldownSeconds = user
+        ? await this.sendOtp(email, purpose)
+        : this.otpService.getResendCooldownSeconds();
       return {
         message: 'If an account exists, an OTP has been sent',
-        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+        resendCooldownSeconds,
       };
     }
 
@@ -240,10 +241,10 @@ export class AuthService {
       throw new ForbiddenError('Email not verified');
     }
 
-    await this.sendOtp(email, purpose);
+    const resendCooldownSeconds = await this.sendOtp(email, purpose);
     return {
       message: 'OTP sent',
-      resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+      resendCooldownSeconds,
     };
   }
 
@@ -271,10 +272,10 @@ export class AuthService {
           'Email not verified. Please verify your email before logging in.'
         );
       }
-      await this.sendOtp(email, 'login');
+      const resendCooldownSeconds = await this.sendOtp(email, 'login');
       return {
         otpRequired: true,
-        resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+        resendCooldownSeconds,
       };
     }
 
@@ -305,14 +306,14 @@ export class AuthService {
     const email = this.parseValidEmail(input.email);
 
     const user = await this.userRepository.findByEmail(email);
-    if (user) {
-      await this.sendOtp(email, 'reset_password');
-    }
+    const resendCooldownSeconds = user
+      ? await this.sendOtp(email, 'reset_password')
+      : this.otpService.getResendCooldownSeconds();
 
     return {
       message:
         'If an account with that email exists, a password reset code has been sent.',
-      resendCooldownSeconds: this.otpService.getResendCooldownSeconds(),
+      resendCooldownSeconds,
     };
   }
 

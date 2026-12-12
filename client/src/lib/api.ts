@@ -3,6 +3,7 @@ import type {
   CreateEventPayload,
   EventSearchParams,
   LoginResult,
+  OtpActionResponse,
   OtpPurpose,
   PublicBooking,
   PublicEvent,
@@ -106,7 +107,7 @@ export function verifyEmail(input: {
 export function resendOtp(input: {
   email: string;
   purpose: OtpPurpose;
-}): Promise<{ message: string; resendCooldownSeconds?: number }> {
+}): Promise<OtpActionResponse> {
   return request('/api/auth/resend-otp', { method: 'POST', body: input });
 }
 
@@ -126,7 +127,7 @@ export function verifyLogin(input: {
 
 export function forgotPassword(input: {
   email: string;
-}): Promise<{ message: string; resendCooldownSeconds?: number }> {
+}): Promise<OtpActionResponse> {
   return request('/api/auth/forgot-password', { method: 'POST', body: input });
 }
 
