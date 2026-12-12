@@ -50,7 +50,7 @@ describe('Login OTP flow & dashboard redirect', () => {
     vi.clearAllMocks();
   });
 
-  it('redirects to the event dashboard (/events) after verifying login OTP', async () => {
+  it('redirects to "/" home dashboard after verifying login OTP', async () => {
     mockedLogin.mockResolvedValue({
       otpRequired: true,
       resendCooldownSeconds: 10,
@@ -80,12 +80,12 @@ describe('Login OTP flow & dashboard redirect', () => {
       email: 'alice@example.com',
       otp: '123456',
     });
-    expect(await screen.findByText('Event dashboard')).toBeInTheDocument();
-    expect(screen.getByTestId('location-display')).toHaveTextContent('/events');
+    expect(await screen.findByText('Landing page')).toBeInTheDocument();
+    expect(screen.getByTestId('location-display')).toHaveTextContent(/^\/$/);
     expect(localStorage.getItem('incubyte.token')).toBe('jwt-after-otp');
   });
 
-  it('stores JWT directly and redirects to /events when OTP_ENABLED=false (token returned directly)', async () => {
+  it('stores JWT directly and redirects to "/" when OTP_ENABLED=false (token returned directly)', async () => {
     mockedLogin.mockResolvedValue({
       token: 'direct-jwt',
       user: { id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'user' },
@@ -98,8 +98,8 @@ describe('Login OTP flow & dashboard redirect', () => {
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByText('Event dashboard')).toBeInTheDocument();
-    expect(screen.getByTestId('location-display')).toHaveTextContent('/events');
+    expect(await screen.findByText('Landing page')).toBeInTheDocument();
+    expect(screen.getByTestId('location-display')).toHaveTextContent(/^\/$/);
     expect(localStorage.getItem('incubyte.token')).toBe('direct-jwt');
     expect(mockedVerifyLogin).not.toHaveBeenCalled();
   });

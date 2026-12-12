@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   AUTH_INPUT_CLASS,
@@ -11,6 +11,8 @@ import { ErrorBanner } from '../components/ui';
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,11 +34,12 @@ export function RegisterPage() {
           state: {
             email: targetEmail,
             resendCooldownSeconds: result.resendCooldownSeconds ?? 0,
+            ...(from ? { from } : {}),
           },
         });
         return;
       }
-      navigate('/login', { replace: true });
+      navigate('/login', { replace: true, state: from ? { from } : undefined });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {

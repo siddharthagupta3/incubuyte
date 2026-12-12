@@ -11,6 +11,7 @@ import { OtpVerificationForm } from '../components/OtpVerificationForm';
 interface VerifyEmailLocationState {
   email?: string;
   resendCooldownSeconds?: number;
+  from?: string;
 }
 
 export function VerifyEmailPage() {
@@ -21,6 +22,7 @@ export function VerifyEmailPage() {
   const state = location.state as VerifyEmailLocationState | null;
   const initialEmail = state?.email ?? searchParams.get('email') ?? '';
   const initialCooldown = state?.resendCooldownSeconds ?? 0;
+  const redirectTarget = state?.from ?? '/';
 
   const [email, setEmail] = useState(initialEmail);
   const [draftEmail, setDraftEmail] = useState('');
@@ -81,7 +83,7 @@ export function VerifyEmailPage() {
       initialCooldown={initialCooldown}
       onVerify={async (otp) => {
         await api.verifyEmail({ email, otp });
-        navigate('/login', {
+        navigate(redirectTarget, {
           replace: true,
           state: { notice: 'Email verified! You can now log in.' },
         });

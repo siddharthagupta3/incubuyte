@@ -10,7 +10,7 @@ import {
 import { OtpVerificationForm } from '../components/OtpVerificationForm';
 import { ErrorBanner, SuccessBanner } from '../components/ui';
 
-const DEFAULT_DASHBOARD_PATH = '/events';
+const DEFAULT_HOME_PATH = '/';
 
 interface LoginLocationState {
   from?: string;
@@ -22,7 +22,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as LoginLocationState | null;
-  const from = locationState?.from ?? DEFAULT_DASHBOARD_PATH;
+  const from = locationState?.from ?? DEFAULT_HOME_PATH;
   const infoMessage = locationState?.notice ?? null;
 
   const [email, setEmail] = useState('');
@@ -135,7 +135,11 @@ export function LoginPage() {
 
         <p className="text-center text-sm text-slate-400">
           No account?{' '}
-          <Link to="/register" className="text-indigo-400 hover:underline">
+          <Link
+            to="/register"
+            state={locationState?.from ? { from: locationState.from } : undefined}
+            className="text-indigo-400 hover:underline"
+          >
             Sign up
           </Link>
         </p>

@@ -38,6 +38,7 @@ function renderVerifyFlow(initialEntry = '/register') {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<div>Events home</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -111,7 +112,7 @@ describe('Register -> /verify-email OTP flow', () => {
     vi.useRealTimers();
   });
 
-  it('routes to /verify-email after register, verifies 6-digit pasted OTP, and redirects to /login with a success message', async () => {
+  it('routes to /verify-email after register, verifies 6-digit pasted OTP, and redirects to "/" home', async () => {
     mockedRegister.mockResolvedValue({
       otpRequired: true,
       resendCooldownSeconds: 10,
@@ -151,9 +152,8 @@ describe('Register -> /verify-email OTP flow', () => {
       otp: '654321',
     });
 
-    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
-    expect(screen.getByTestId('location-display')).toHaveTextContent('/login');
-    expect(screen.getByRole('status')).toHaveTextContent(/verified/i);
+    expect(await screen.findByText('Events home')).toBeInTheDocument();
+    expect(screen.getByTestId('location-display')).toHaveTextContent(/^\/$/);
   });
 
   it('shows clear errors for wrong/expired OTP, too many attempts, and wait N seconds, and supports resend countdown', async () => {

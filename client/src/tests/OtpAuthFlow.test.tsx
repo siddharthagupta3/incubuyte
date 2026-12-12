@@ -51,7 +51,7 @@ function renderAuthApp(initialEntry = '/login') {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/events" element={<div>Events home</div>} />
+          <Route path="/" element={<div>Events home</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -193,7 +193,7 @@ describe('OTP & Forgot Password Auth Flows', () => {
         email: 'alice@example.com',
         otp: '654321',
       });
-      expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+      expect(await screen.findByText('Events home')).toBeInTheDocument();
     });
 
     it('shows an error alert when verifyEmail rejects and allows resend after 60s', async () => {

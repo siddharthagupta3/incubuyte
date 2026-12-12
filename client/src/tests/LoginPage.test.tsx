@@ -24,7 +24,7 @@ function renderLogin() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/events" element={<div>Events home</div>} />
+          <Route path="/" element={<div>Events home</div>} />
           <Route path="/bookings" element={<div>Bookings page</div>} />
         </Routes>
       </AuthProvider>
