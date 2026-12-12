@@ -1,8 +1,11 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const NAV_CONTROL_BASE =
+  'whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:px-3 sm:py-2';
+
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3 sm:py-2 ${
+  `${NAV_CONTROL_BASE} ${
     isActive
       ? 'bg-indigo-500/15 text-indigo-300'
       : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
@@ -49,7 +52,7 @@ export function Navbar() {
               </span>
               <button
                 onClick={logout}
-                className="whitespace-nowrap rounded-lg border border-slate-700 px-2.5 py-1.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 sm:px-3 sm:py-2"
+                className={`${NAV_CONTROL_BASE} border border-slate-700 text-slate-200 hover:border-slate-500 hover:bg-slate-800`}
               >
                 Log out
               </button>
@@ -58,7 +61,7 @@ export function Navbar() {
             <div className="ml-1 flex items-center gap-1.5 sm:ml-2 sm:gap-2">
               <Link
                 to="/login"
-                className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 sm:px-3 sm:py-2"
+                className={`${NAV_CONTROL_BASE} text-slate-300 hover:bg-slate-800`}
               >
                 Log in
               </Link>

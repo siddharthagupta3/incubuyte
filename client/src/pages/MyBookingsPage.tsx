@@ -89,7 +89,7 @@ export function MyBookingsPage() {
   };
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
         <span className="bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
           My Bookings

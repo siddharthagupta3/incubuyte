@@ -7,6 +7,7 @@
  * unit tests guard the Tailwind responsive classes and overflow wrappers that
  * prevent horizontal scrolling on narrow viewports.
  */
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -57,6 +58,14 @@ function seedUser(role: 'user' | 'admin') {
   );
 }
 
+function renderWithAuth(ui: ReactElement, initialEntries: string[] = ['/']) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <AuthProvider>{ui}</AuthProvider>
+    </MemoryRouter>
+  );
+}
+
 describe('Mobile responsive safeguards (360px / 390px)', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -80,13 +89,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
 
   it('allows Navbar links to wrap cleanly instead of overflowing 360px/390px viewports', () => {
     seedUser('admin');
-    render(
-      <MemoryRouter>
-        <AuthProvider>
-          <Navbar />
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderWithAuth(<Navbar />);
 
     const nav = screen.getByRole('navigation');
     expect(nav.className).toMatch(/\bflex-wrap\b/);
@@ -114,13 +117,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
   });
 
   it('applies min-w-0 and max-w-full on App main container so children cannot push page width', async () => {
-    render(
-      <MemoryRouter initialEntries={['/events']}>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderWithAuth(<App />, ['/events']);
 
     const main = await screen.findByRole('main');
     expect(main.className).toMatch(/\bmin-w-0\b/);
@@ -142,13 +139,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
 
   it('constrains AdminPage root and table scroll wrapper to viewport width', async () => {
     seedUser('admin');
-    render(
-      <MemoryRouter>
-        <AuthProvider>
-          <AdminPage />
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderWithAuth(<AdminPage />);
 
     const table = await screen.findByRole('table');
     const scrollWrapper = table.parentElement;
@@ -161,26 +152,14 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
 
   it('applies min-w-0 and break-words on EventCard and MyBookingsPage text containers', async () => {
     seedUser('user');
-    const { container: cardContainer } = render(
-      <MemoryRouter>
-        <AuthProvider>
-          <EventCard event={sampleEvent} />
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    const { container: cardContainer } = renderWithAuth(<EventCard event={sampleEvent} />);
 
     const cardTitle = screen.getByRole('heading', { name: sampleEvent.title });
     expect(cardTitle.className).toMatch(/\bbreak-words\b/);
     expect(cardTitle.parentElement?.className).toMatch(/\bmin-w-0\b/);
     expect(cardContainer.querySelector('article')?.className).toMatch(/\bmin-w-0\b/);
 
-    const { container: bookingsContainer } = render(
-      <MemoryRouter>
-        <AuthProvider>
-          <MyBookingsPage />
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    const { container: bookingsContainer } = renderWithAuth(<MyBookingsPage />);
 
     const bookingHeading = await within(bookingsContainer).findByRole('heading', {
       name: sampleEvent.title,
