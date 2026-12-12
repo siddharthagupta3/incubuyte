@@ -262,16 +262,7 @@ export class AuthService {
       return { otpRequired: true };
     }
 
-    const token = this.tokenService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return {
-      token,
-      user: toPublicUser(user),
-    };
+    return this.issueTokenResult(user);
   }
 
   async verifyLogin(
@@ -289,6 +280,10 @@ export class AuthService {
 
     await this.otpService.verifyOtp(email, 'login', input.otp);
 
+    return this.issueTokenResult(user);
+  }
+
+  private issueTokenResult(user: UserRecord): { token: string; user: PublicUser } {
     const token = this.tokenService.sign({
       sub: user.id,
       email: user.email,
