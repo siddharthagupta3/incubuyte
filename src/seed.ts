@@ -157,23 +157,29 @@ async function seedUser(input: SeedUser): Promise<void> {
   );
 }
 
+async function seedEvent(event: SeedEvent): Promise<void> {
+  await EventModel.findOneAndUpdate(
+    { code: event.code },
+    {
+      $set: event,
+      $setOnInsert: { availableSeats: event.totalSeats },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+}
+
 /**
  * Idempotently seeds demo users and upcoming events. Safe to run multiple times.
  */
-export async function seedDatabase(): Promise<void> {
+export async function seedDatabase(): Promise<{ eventsSeeded: number }> {
   await seedUser(SEED_ADMIN);
   await seedUser(SEED_USER);
 
-  for (const event of buildSeedEvents()) {
-    await EventModel.findOneAndUpdate(
-      { code: event.code },
-      {
-        $set: event,
-        $setOnInsert: { availableSeats: event.totalSeats },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+  const events = buildSeedEvents();
+  for (const event of events) {
+    await seedEvent(event);
   }
+  return { eventsSeeded: events.length };
 }
 
 const invokedAsScript =
@@ -188,9 +194,9 @@ if (invokedAsScript) {
   }
 
   await mongoose.connect(mongoUri);
-  await seedDatabase();
+  const { eventsSeeded } = await seedDatabase();
   console.log(
-    `Seeded admin (${SEED_ADMIN.email}) and user (${SEED_USER.email}) plus ${buildSeedEvents().length} events.`
+    `Seeded admin (${SEED_ADMIN.email}) and user (${SEED_USER.email}) plus ${eventsSeeded} events.`
   );
   await mongoose.disconnect();
 }
