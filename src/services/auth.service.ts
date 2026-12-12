@@ -47,6 +47,11 @@ export interface ResendOtpInput {
   purpose?: unknown;
 }
 
+export interface VerifyLoginInput {
+  email?: unknown;
+  otp?: unknown;
+}
+
 export interface PublicUser {
   id: string;
   name: string;
@@ -60,10 +65,12 @@ export interface RegisterResult {
   otpRequired?: boolean;
 }
 
-export interface LoginResult {
-  token: string;
-  user: PublicUser;
-}
+export type LoginResult =
+  | { otpRequired: true }
+  | {
+      token: string;
+      user: PublicUser;
+    };
 
 export interface AuthServiceOptions {
   otpService: OtpService;
@@ -245,11 +252,42 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    if (this.isOtpEnabled() && !user.isVerified) {
-      throw new ForbiddenError(
-        'Email not verified. Please verify your email before logging in.'
-      );
+    if (this.isOtpEnabled()) {
+      if (!user.isVerified) {
+        throw new ForbiddenError(
+          'Email not verified. Please verify your email before logging in.'
+        );
+      }
+      await this.sendOtp(email, 'login');
+      return { otpRequired: true };
     }
+
+    const token = this.tokenService.sign({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    return {
+      token,
+      user: toPublicUser(user),
+    };
+  }
+
+  async verifyLogin(
+    input: VerifyLoginInput
+  ): Promise<{ token: string; user: PublicUser }> {
+    const email = normalizeEmail(input.email);
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    if (!user.isVerified) {
+      throw new ForbiddenError('Email not verified');
+    }
+
+    await this.otpService.verifyOtp(email, 'login', input.otp);
 
     const token = this.tokenService.sign({
       sub: user.id,
