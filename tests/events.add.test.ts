@@ -8,14 +8,22 @@ import { UserModel } from '../src/models/user.model.js';
 
 describe('POST /api/events (Add event with unique code)', () => {
   let mongoServer: MongoMemoryServer;
+  let previousOtpEnabled: string | undefined;
   const app = createApp();
 
   beforeAll(async () => {
+    previousOtpEnabled = process.env.OTP_ENABLED;
+    process.env.OTP_ENABLED = 'false';
     mongoServer = await MongoMemoryServer.create();
     await mongoose.connect(mongoServer.getUri());
   }, 60000);
 
   afterAll(async () => {
+    if (previousOtpEnabled === undefined) {
+      delete process.env.OTP_ENABLED;
+    } else {
+      process.env.OTP_ENABLED = previousOtpEnabled;
+    }
     await mongoose.disconnect();
     await mongoServer.stop();
   });
