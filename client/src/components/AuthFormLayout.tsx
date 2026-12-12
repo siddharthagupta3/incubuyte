@@ -40,10 +40,10 @@ interface AuthFormLayoutProps {
  */
 export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProps) {
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto w-full min-w-0 max-w-md">
       <h1 className="font-display text-2xl font-bold text-white">{title}</h1>
-      <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
-      <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl shadow-black/30 backdrop-blur">
+      <p className="mt-1 break-words text-sm text-slate-400">{subtitle}</p>
+      <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl shadow-black/30 backdrop-blur sm:p-6">
         {children}
       </div>
     </div>

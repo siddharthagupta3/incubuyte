@@ -64,7 +64,7 @@ export function AdminPage() {
   };
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
@@ -92,7 +92,7 @@ export function AdminPage() {
       ) : events.length === 0 ? (
         <EmptyState title="No events yet" hint="Create your first event to get started." />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800">
+        <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-800">
           <table className="min-w-full divide-y divide-slate-800 text-sm">
             <thead className="bg-slate-900 text-left text-xs uppercase tracking-wide text-slate-400">
               <tr>

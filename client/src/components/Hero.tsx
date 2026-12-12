@@ -34,7 +34,7 @@ export function Hero({ isAuthenticated }: HeroProps) {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[42rem] max-w-full -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl"
       />
 
       <div className="relative z-10 mx-auto max-w-3xl">

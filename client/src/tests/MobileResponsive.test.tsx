@@ -25,11 +25,11 @@ vi.mock('../lib/api', async (importOriginal) => {
     ...actual,
     listUpcomingEvents: vi.fn(),
     searchEvents: vi.fn(),
-    listMyBookings: vi.fn(),
+    getMyBookings: vi.fn(),
   };
 });
 
-import { listMyBookings, listUpcomingEvents, searchEvents } from '../lib/api';
+import { getMyBookings, listUpcomingEvents, searchEvents } from '../lib/api';
 
 const sampleEvent = {
   id: 'e1',
@@ -63,7 +63,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
     vi.clearAllMocks();
     vi.mocked(listUpcomingEvents).mockResolvedValue({ events: [sampleEvent] });
     vi.mocked(searchEvents).mockResolvedValue({ events: [sampleEvent] });
-    vi.mocked(listMyBookings).mockResolvedValue({
+    vi.mocked(getMyBookings).mockResolvedValue({
       bookings: [
         {
           id: 'b1',
@@ -174,7 +174,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
     expect(cardTitle.parentElement?.className).toMatch(/\bmin-w-0\b/);
     expect(cardContainer.querySelector('article')?.className).toMatch(/\bmin-w-0\b/);
 
-    render(
+    const { container: bookingsContainer } = render(
       <MemoryRouter>
         <AuthProvider>
           <MyBookingsPage />
@@ -182,7 +182,7 @@ describe('Mobile responsive safeguards (360px / 390px)', () => {
       </MemoryRouter>
     );
 
-    const bookingHeading = await screen.findByRole('heading', {
+    const bookingHeading = await within(bookingsContainer).findByRole('heading', {
       name: sampleEvent.title,
     });
     const bookingTextBlock = bookingHeading.closest('div')?.parentElement;

@@ -31,9 +31,9 @@ function BookingRow({
   return (
     <li className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-white">
+            <h3 className="break-words font-semibold text-white">
               {booking.event?.title ?? 'Event unavailable'}
             </h3>
             <span
@@ -46,12 +46,12 @@ function BookingRow({
               {booking.status}
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 break-words text-sm text-slate-400">
             {booking.event
               ? `${booking.event.venue} · ${formatDateTime(booking.event.startTime)}`
               : `Booked ${formatDate(booking.bookingDate)}`}
           </p>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 break-words text-sm text-slate-400">
             {booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} · Total{' '}
             <span className="font-semibold text-slate-200">
               {formatPrice(booking.totalPrice)}

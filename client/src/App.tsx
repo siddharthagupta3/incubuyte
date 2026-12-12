@@ -22,8 +22,8 @@ export default function App() {
       <main
         className={
           isLanding
-            ? 'w-full flex-1'
-            : 'mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6'
+            ? 'w-full min-w-0 flex-1'
+            : 'mx-auto w-full min-w-0 max-w-full flex-1 px-4 py-8 sm:max-w-7xl sm:px-6'
         }
       >
         <Routes>

@@ -41,7 +41,7 @@ export function ResendCodeButton({
 }
 
 const DIGIT_BOX_CLASS =
-  'h-12 w-10 sm:w-12 rounded-lg border border-slate-700 bg-slate-900 text-center font-mono text-lg font-semibold text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50';
+  'h-11 min-w-0 w-9 sm:h-12 sm:w-12 rounded-lg border border-slate-700 bg-slate-900 text-center font-mono text-lg font-semibold text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50';
 
 function applyDigits(
   currentDigits: string[],
@@ -150,7 +150,7 @@ export function OtpInput({
     <div
       role="group"
       aria-label="Verification code"
-      className="flex items-center justify-between gap-2"
+      className="flex max-w-full items-center justify-between gap-1.5 sm:gap-2"
     >
       {digits.map((digit, index) => (
         <input
