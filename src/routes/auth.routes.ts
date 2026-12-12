@@ -9,6 +9,8 @@ export function createAuthRouter(
 ): Router {
   const router = Router();
   router.post('/register', authController.register);
+  router.post('/verify-email', authController.verifyEmail);
+  router.post('/resend-otp', authController.resendOtp);
   router.post('/login', authController.login);
   return router;
 }

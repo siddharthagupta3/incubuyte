@@ -8,8 +8,18 @@ export function createAuthController(authService: AuthService) {
   return {
     register: async (req: Request, res: Response): Promise<void> => {
       const { name, email, password } = req.body ?? {};
-      const user = await authService.register({ name, email, password });
-      res.status(201).json({ user });
+      const result = await authService.register({ name, email, password });
+      res.status(201).json(result);
+    },
+    verifyEmail: async (req: Request, res: Response): Promise<void> => {
+      const { email, otp } = req.body ?? {};
+      const result = await authService.verifyEmail({ email, otp });
+      res.status(200).json(result);
+    },
+    resendOtp: async (req: Request, res: Response): Promise<void> => {
+      const { email, purpose } = req.body ?? {};
+      const result = await authService.resendOtp({ email, purpose });
+      res.status(200).json(result);
     },
     login: async (req: Request, res: Response): Promise<void> => {
       const { email, password } = req.body ?? {};

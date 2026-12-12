@@ -152,7 +152,7 @@ async function seedUser(input: SeedUser): Promise<void> {
   const passwordHash = await bcrypt.hash(input.password, 10);
   await UserModel.findOneAndUpdate(
     { email: input.email },
-    { name: input.name, passwordHash, role: input.role },
+    { name: input.name, passwordHash, role: input.role, isVerified: true },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 }

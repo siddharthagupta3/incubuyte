@@ -10,6 +10,7 @@ export interface UserRecord {
   email: string;
   passwordHash: string;
   role: UserRole;
+  isVerified: boolean;
 }
 
 export interface CreateUserInput {
@@ -17,11 +18,13 @@ export interface CreateUserInput {
   email: string;
   passwordHash: string;
   role: UserRole;
+  isVerified?: boolean;
 }
 
 export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
+  markVerified(email: string): Promise<UserRecord | null>;
 }
 
 function toUserRecord(doc: UserDocument): UserRecord {
@@ -31,6 +34,7 @@ function toUserRecord(doc: UserDocument): UserRecord {
     email: doc.email,
     passwordHash: doc.passwordHash,
     role: doc.role as UserRole,
+    isVerified: Boolean(doc.isVerified),
   };
 }
 
@@ -54,5 +58,14 @@ export class MongooseUserRepository implements UserRepository {
       }
       throw error;
     }
+  }
+
+  async markVerified(email: string): Promise<UserRecord | null> {
+    const doc = await UserModel.findOneAndUpdate(
+      { email },
+      { $set: { isVerified: true } },
+      { new: true }
+    );
+    return doc ? toUserRecord(doc) : null;
   }
 }
