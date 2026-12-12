@@ -25,6 +25,7 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
   markVerified(email: string): Promise<UserRecord | null>;
+  updatePasswordHash(email: string, passwordHash: string): Promise<UserRecord | null>;
 }
 
 function toUserRecord(doc: UserDocument): UserRecord {
@@ -64,6 +65,18 @@ export class MongooseUserRepository implements UserRepository {
     const doc = await UserModel.findOneAndUpdate(
       { email },
       { $set: { isVerified: true } },
+      { new: true }
+    );
+    return doc ? toUserRecord(doc) : null;
+  }
+
+  async updatePasswordHash(
+    email: string,
+    passwordHash: string
+  ): Promise<UserRecord | null> {
+    const doc = await UserModel.findOneAndUpdate(
+      { email },
+      { $set: { passwordHash } },
       { new: true }
     );
     return doc ? toUserRecord(doc) : null;

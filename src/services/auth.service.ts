@@ -283,6 +283,52 @@ export class AuthService {
     return this.issueTokenResult(user);
   }
 
+  async forgotPassword(input: {
+    email?: unknown;
+  }): Promise<{ message: string }> {
+    const email = normalizeEmail(input.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError('Valid email is required');
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    if (user) {
+      await this.sendOtp(email, 'reset_password');
+    }
+
+    return {
+      message:
+        'If an account with that email exists, a password reset code has been sent.',
+    };
+  }
+
+  async resetPassword(input: {
+    email?: unknown;
+    otp?: unknown;
+    newPassword?: unknown;
+  }): Promise<{ message: string }> {
+    const email = normalizeEmail(input.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError('Valid email is required');
+    }
+
+    if (typeof input.newPassword !== 'string' || input.newPassword.length < 6) {
+      throw new BadRequestError('Password must be at least 6 characters');
+    }
+
+    await this.otpService.verifyOtp(email, 'reset_password', input.otp);
+
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const passwordHash = await bcrypt.hash(input.newPassword, 10);
+    await this.userRepository.updatePasswordHash(email, passwordHash);
+
+    return { message: 'Password has been reset successfully.' };
+  }
+
   private issueTokenResult(user: UserRecord): { token: string; user: PublicUser } {
     const token = this.tokenService.sign({
       sub: user.id,

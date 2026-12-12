@@ -13,5 +13,7 @@ export function createAuthRouter(
   router.post('/resend-otp', authController.resendOtp);
   router.post('/login', authController.login);
   router.post('/login/verify', authController.verifyLogin);
+  router.post('/forgot-password', authController.forgotPassword);
+  router.post('/reset-password', authController.resetPassword);
   return router;
 }

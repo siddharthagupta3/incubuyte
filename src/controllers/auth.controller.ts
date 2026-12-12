@@ -31,5 +31,15 @@ export function createAuthController(authService: AuthService) {
       const result = await authService.verifyLogin({ email, otp });
       res.status(200).json(result);
     },
+    forgotPassword: async (req: Request, res: Response): Promise<void> => {
+      const { email } = req.body ?? {};
+      const result = await authService.forgotPassword({ email });
+      res.status(200).json(result);
+    },
+    resetPassword: async (req: Request, res: Response): Promise<void> => {
+      const { email, otp, newPassword } = req.body ?? {};
+      const result = await authService.resetPassword({ email, otp, newPassword });
+      res.status(200).json(result);
+    },
   };
 }
