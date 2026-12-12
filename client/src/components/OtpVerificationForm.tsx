@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import {
-  AUTH_OTP_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthFormLayout,
 } from './AuthFormLayout';
+import { OtpInput } from './OtpInput';
 import { ErrorBanner, SuccessBanner } from './ui';
 import { useCooldown } from '../hooks/useCooldown';
 
@@ -42,11 +42,17 @@ export function OtpVerificationForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const cleaned = otp.trim();
+    if (cleaned.length !== 6) {
+      setError('Please enter all 6 digits of your verification code.');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     setNotice(null);
     try {
-      await onVerify(otp.trim());
+      await onVerify(cleaned);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed');
     } finally {
@@ -77,25 +83,11 @@ export function OtpVerificationForm({
         {notice && <SuccessBanner message={notice} />}
 
         <div>
-          <label
-            htmlFor="otp-code"
-            className="mb-1 block text-sm font-medium text-slate-300"
-          >
+          <span className="mb-2 block text-sm font-medium text-slate-300">
             Verification code
-          </label>
-          <input
-            id="otp-code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            required
-            value={otp}
-            onChange={(e) => setOtp(e.target.value)}
-            className={`${AUTH_OTP_INPUT_CLASS} text-lg tracking-[0.4em]`}
-            placeholder="000000"
-          />
-          <p className="mt-1.5 text-xs text-slate-400">
+          </span>
+          <OtpInput value={otp} onChange={setOtp} autoFocus disabled={submitting} />
+          <p className="mt-2 text-xs text-slate-400">
             Sent to <span className="font-medium text-slate-200">{email}</span>. Expires in 10 minutes.
           </p>
         </div>

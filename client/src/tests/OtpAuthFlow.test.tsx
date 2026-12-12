@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { VerifyEmailPage } from '../pages/VerifyEmailPage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 
@@ -47,6 +48,7 @@ function renderAuthApp(initialEntry = '/login') {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/" element={<div>Events home</div>} />
@@ -87,11 +89,11 @@ describe('OTP & Forgot Password Auth Flows', () => {
       await user.type(screen.getByLabelText('Password'), 'password123');
       await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-      expect(await screen.findByLabelText(/verification code/i)).toBeInTheDocument();
+      expect(await screen.findByLabelText('OTP digit 1')).toBeInTheDocument();
       expect(localStorage.getItem('incubyte.token')).toBeNull();
       expect(screen.getByRole('button', { name: /resend code in 60s/i })).toBeDisabled();
 
-      await user.type(screen.getByLabelText(/verification code/i), '123456');
+      await user.type(screen.getByLabelText('OTP digit 1'), '123456');
       await user.click(screen.getByRole('button', { name: /verify & log in/i }));
 
       expect(mockedVerifyLogin).toHaveBeenCalledWith({
@@ -113,7 +115,7 @@ describe('OTP & Forgot Password Auth Flows', () => {
       await user.type(screen.getByLabelText('Password'), 'password123');
       await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-      await user.type(await screen.findByLabelText(/verification code/i), '999999');
+      await user.type(await screen.findByLabelText('OTP digit 1'), '999999');
       await user.click(screen.getByRole('button', { name: /verify & log in/i }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Invalid or expired OTP');
@@ -182,9 +184,9 @@ describe('OTP & Forgot Password Auth Flows', () => {
       await user.type(screen.getByLabelText('Password'), 'password123');
       await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
-      expect(await screen.findByLabelText(/verification code/i)).toBeInTheDocument();
+      expect(await screen.findByLabelText('OTP digit 1')).toBeInTheDocument();
 
-      await user.type(screen.getByLabelText(/verification code/i), '654321');
+      await user.type(screen.getByLabelText('OTP digit 1'), '654321');
       await user.click(screen.getByRole('button', { name: /verify email/i }));
 
       expect(mockedVerifyEmail).toHaveBeenCalledWith({
@@ -198,6 +200,7 @@ describe('OTP & Forgot Password Auth Flows', () => {
       vi.useFakeTimers();
       mockedRegister.mockResolvedValue({
         otpRequired: true,
+        resendCooldownSeconds: 60,
         user: {
           id: 'u1',
           name: 'Alice',
@@ -207,7 +210,7 @@ describe('OTP & Forgot Password Auth Flows', () => {
         },
       });
       mockedVerifyEmail.mockRejectedValue(new Error('Invalid or expired OTP'));
-      mockedResendOtp.mockResolvedValue({ message: 'Sent' });
+      mockedResendOtp.mockResolvedValue({ message: 'Sent', resendCooldownSeconds: 60 });
 
       renderAuthApp('/register');
 
@@ -222,8 +225,8 @@ describe('OTP & Forgot Password Auth Flows', () => {
         fireEvent.submit(screen.getByRole('button', { name: 'Sign up' }).closest('form')!);
       });
 
-      fireEvent.change(screen.getByLabelText(/verification code/i), {
-        target: { value: '111111' },
+      fireEvent.paste(screen.getByLabelText('OTP digit 1'), {
+        clipboardData: { getData: () => '111111' },
       });
       await act(async () => {
         fireEvent.submit(screen.getByRole('button', { name: /verify email/i }).closest('form')!);
