@@ -3,8 +3,8 @@
 IncubyteTickets is a full-stack Event Ticket Booking application built with Node.js, TypeScript, Express, MongoDB (Mongoose), and a React, Vite, and Tailwind CSS client. Users can register, verify their email, browse and filter upcoming events, reserve tickets atomically without overbooking, and cancel bookings before an event starts, while admins manage events and seat inventory.
 
 **Live Links:**
-- Frontend (Vercel): `TODO(me): https://<your-app>.vercel.app`
-- Backend API (Render): `TODO(me): https://<your-api>.onrender.com`
+- Frontend (Vercel): https://incubuyte.vercel.app
+- Backend API (Render): https://incubuyte-1.onrender.com
 - Note: The free Render tier spins down after inactivity, so the first API request after idle time can take roughly **50 seconds** to wake up.
 
 ---
@@ -222,13 +222,40 @@ Development followed the **Red -> Green -> Refactor** cycle across commits (`tes
 
 Screenshots are stored in `docs/screenshots/`. See [docs/screenshots/README.md](./docs/screenshots/README.md) for the exact files to add.
 
-- Login / Sign up card: `TODO(me):` add `docs/screenshots/auth-login-signup.png`
-- Events dashboard: `TODO(me):` add `docs/screenshots/events-dashboard.png`
-- Event search & filters: `TODO(me):` add `docs/screenshots/events-search.png`
-- Booking checkout & demo payment: `TODO(me):` add `docs/screenshots/book-event.png`
-- My Bookings list: `TODO(me):` add `docs/screenshots/my-bookings.png`
-- Admin dashboard: `TODO(me):` add `docs/screenshots/admin-dashboard.png`
-- Mobile view with open hamburger menu: `TODO(me):` add `docs/screenshots/mobile-hamburger-menu.png`
+### Login / Sign up
+Unified tabbed authentication card with Log in / Sign up tabs and Forgot password? link.
+
+![Unified Login and Sign up card](./docs/screenshots/auth-login-signup.png)
+
+### Events Dashboard
+Upcoming events grid showing category badges, ticket pricing, remaining seats, and Book actions.
+
+![Upcoming Events dashboard showing event cards and search bar](./docs/screenshots/events-dashboard.png)
+
+### Event Search & Filters
+Filtered events view (`Concert` category with minimum price `$30`) displaying matching results.
+
+![Filtered event search results by category and minimum price](./docs/screenshots/events-search.png)
+
+### Booking Checkout & Demo Payment
+Dedicated ticket checkout page showing event date, ticket selector, live total calculation, and simulated demo payment options.
+
+![Event booking checkout page with ticket quantity and demo payment options](./docs/screenshots/book-event.png)
+
+### My Bookings
+User booking history showing confirmed and cancelled reservations with one-click ticket cancellation.
+
+![My Bookings page showing confirmed booking with cancel option and past cancellations](./docs/screenshots/my-bookings.png)
+
+### Admin Dashboard
+Event management table (`+ Add event`, `Add seats`, `Edit`, `Delete`) with the event editor modal open.
+
+![Admin Dashboard showing event management table and Edit event modal](./docs/screenshots/admin-dashboard.png)
+
+### Mobile Navigation (`< md`)
+Responsive mobile view showing the navbar hamburger menu button without horizontal overflow.
+
+![Mobile responsive viewport showing the IncubyteTickets navbar hamburger button](./docs/screenshots/mobile-hamburger-menu.png)
 
 ---
 
