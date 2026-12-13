@@ -62,7 +62,10 @@ export function createApp(options: AppOptions = {}): Express {
   const bookingController = createBookingController(bookingService);
 
   app.use('/api/auth', createAuthRouter(authController));
-  app.use('/api/events', createEventRouter(eventController, tokenService));
+  app.use(
+    '/api/events',
+    createEventRouter(eventController, tokenService, bookingController)
+  );
   app.use('/api/bookings', createBookingRouter(bookingController, tokenService));
   app.use(errorHandler);
 

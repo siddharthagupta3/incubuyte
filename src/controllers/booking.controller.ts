@@ -14,6 +14,16 @@ export function createBookingController(bookingService: BookingService) {
       );
       res.status(201).json({ booking });
     },
+    bookForEvent: async (req: Request, res: Response): Promise<void> => {
+      const booking = await bookingService.bookTickets(
+        getAuthenticatedUserId(req),
+        {
+          eventId: getParamId(req),
+          tickets: (req.body as { tickets?: unknown } | undefined)?.tickets,
+        }
+      );
+      res.status(201).json({ booking });
+    },
     myBookings: async (req: Request, res: Response): Promise<void> => {
       const bookings = await bookingService.getMyBookings(
         getAuthenticatedUserId(req)
