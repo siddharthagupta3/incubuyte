@@ -297,7 +297,19 @@ AI tools were used throughout this project, and AI-assisted git commits include 
 
 ### My reflection
 
-`TODO(me): write in your own words (what AI did well, where it was wrong and I had to correct it, what I learned, how I verified its output)`
+**What AI did well.** AI built the whole backend and frontend in about two days. It also told me the steps for deployment, and I deployed the app myself (Render, Vercel, MongoDB Atlas). The UI is simple; I expected something better, but it works well enough.
+
+**Where AI struggled.** When I asked the AI to push commits automatically while doing TDD, it sometimes made test-test or feat-feat commits and could not follow the test, feat, refactor order consistently, even when my prompt was good. I had to guide it manually, one phase at a time.
+
+**What I had to do myself.** The AI could not run TDD on its own. I typed "red", "green" and "refactor" one by one, and pushed step by step.
+
+**How I verified the output.** I reviewed the code manually and checked the app in the browser (UI and flows) before accepting changes.
+
+**What I learned.** I learned how TDD works in practice (red, green, refactor), and that commits must be made and pushed one step at a time.
+
+**What I will do differently.** Next time I will use AI step by step with short, simple prompts. A long, big prompt made the AI produce wrong results; small prompts worked better.
+
+_I wrote these notes in my own words (in Hinglish) and had them translated into English with Claude's help._
 
 ---
 
