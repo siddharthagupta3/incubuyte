@@ -2,13 +2,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 import {
+  getStoredToken,
+  isTokenExpired,
   login as apiLogin,
   register as apiRegister,
+  setUnauthorizedHandler,
   verifyLogin as apiVerifyLogin,
   storeToken,
 } from '../lib/api';
@@ -35,6 +39,12 @@ const USER_KEY = 'incubyte.user';
 
 function readStoredUser(): PublicUser | null {
   try {
+    const token = getStoredToken();
+    if (!token || isTokenExpired(token)) {
+      storeToken(null);
+      localStorage.removeItem(USER_KEY);
+      return null;
+    }
     const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as PublicUser) : null;
   } catch {
@@ -83,6 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(USER_KEY);
     setUser(null);
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   const value = useMemo<AuthState>(
     () => ({

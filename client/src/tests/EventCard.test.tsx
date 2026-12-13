@@ -24,6 +24,7 @@ function makeEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
 
 function renderCard(event: PublicEvent, { loggedIn = true } = {}) {
   if (loggedIn) {
+    localStorage.setItem('incubyte.token', 'test-jwt');
     localStorage.setItem(
       'incubyte.user',
       JSON.stringify({ id: 'u1', name: 'Test', email: 't@t.dev', role: 'user' })

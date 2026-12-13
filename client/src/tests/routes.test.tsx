@@ -7,6 +7,7 @@ import { AdminRoute } from '../components/AdminRoute';
 import { AuthPage } from '../pages/AuthPage';
 
 function setUser(role: 'user' | 'admin') {
+  localStorage.setItem('incubyte.token', 'test-jwt');
   localStorage.setItem(
     'incubyte.user',
     JSON.stringify({ id: 'u1', name: 'T', email: 't@t.dev', role })

@@ -43,6 +43,27 @@ export function storeToken(token: string | null): void {
   }
 }
 
+export function isTokenExpired(token: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    return false;
+  }
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -58,6 +79,14 @@ function toApiError(status: number, data: unknown): ApiError {
       ? (data as { error: string }).error
       : `Request failed with status ${status}`;
   return new ApiError(status, message);
+}
+
+function throwRequestError(status: number, data: unknown, auth: boolean): never {
+  if (auth && status === 401) {
+    storeToken(null);
+    unauthorizedHandler?.();
+  }
+  throw toApiError(status, data);
 }
 
 function buildAuthHeaders(auth: boolean): Record<string, string> {
@@ -76,12 +105,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       data: body,
     });
     if (response.status >= 400) {
-      throw toApiError(response.status, response.data);
+      throwRequestError(response.status, response.data, auth);
     }
     return response.data;
   } catch (err) {
     if (axios.isAxiosError(err) && err.response) {
-      throw toApiError(err.response.status, err.response.data);
+      throwRequestError(err.response.status, err.response.data, auth);
     }
     throw err;
   }
