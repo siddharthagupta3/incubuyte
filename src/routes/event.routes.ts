@@ -13,45 +13,19 @@ export function createEventRouter(
   bookingController?: ReturnType<typeof createBookingController>
 ): Router {
   const router = Router();
+  const authenticate = requireAuth(tokenService);
+  const adminOnly = [authenticate, requireAdmin];
+
   router.get('/', eventController.listUpcoming);
   router.get('/search', eventController.search);
-  router.post('/', requireAuth(tokenService), requireAdmin, eventController.create);
-  router.patch(
-    '/:id',
-    requireAuth(tokenService),
-    requireAdmin,
-    eventController.update
-  );
-  router.put(
-    '/:id',
-    requireAuth(tokenService),
-    requireAdmin,
-    eventController.update
-  );
-  router.patch(
-    '/:id/seats',
-    requireAuth(tokenService),
-    requireAdmin,
-    eventController.addSeats
-  );
-  router.post(
-    '/:id/add-seats',
-    requireAuth(tokenService),
-    requireAdmin,
-    eventController.addSeats
-  );
+  router.post('/', ...adminOnly, eventController.create);
+  router.patch('/:id', ...adminOnly, eventController.update);
+  router.put('/:id', ...adminOnly, eventController.update);
+  router.patch('/:id/seats', ...adminOnly, eventController.addSeats);
+  router.post('/:id/add-seats', ...adminOnly, eventController.addSeats);
   if (bookingController) {
-    router.post(
-      '/:id/book',
-      requireAuth(tokenService),
-      bookingController.bookForEvent
-    );
+    router.post('/:id/book', authenticate, bookingController.bookForEvent);
   }
-  router.delete(
-    '/:id',
-    requireAuth(tokenService),
-    requireAdmin,
-    eventController.remove
-  );
+  router.delete('/:id', ...adminOnly, eventController.remove);
   return router;
 }
