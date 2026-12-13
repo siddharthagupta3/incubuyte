@@ -9,3 +9,4 @@ This directory archives the raw AI conversation transcripts used during the desi
 - Archived files:
   - `claude-chat.md` — Shared Claude conversation (271 messages)
   - `antigravity-chat.md` — Antigravity session transcript (93 user turns)
+  - [`../SESSION_LOG.md`](../SESSION_LOG.md) — Devin session log (Devin does not support exporting word-for-word chat transcripts directly, as noted in that file)

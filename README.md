@@ -50,14 +50,14 @@ Backend requests follow a layered separation of concerns:
 │   ├── routes/                 # /api/auth, /api/events, /api/bookings routers
 │   ├── services/               # Auth, Event, Booking, Otp, Email (Brevo/Fake), Token
 │   └── utils/                  # Shared request parsing & domain validation helpers
-├── tests/                      # Backend integration & unit test suites (19 files, 127 tests)
+├── tests/                      # Backend integration & unit test suites (20 files, 133 tests)
 ├── client/src/
 │   ├── components/             # Navbar (with mobile menu), Hero, EventCard, OtpInput, guards
 │   ├── context/                # AuthContext (token & user state)
 │   ├── hooks/                  # useEvents, useBookings, useCooldown
 │   ├── lib/                    # Axios client (VITE_API_URL), formatting, auth validation
 │   ├── pages/                  # Landing, Auth, VerifyEmail, Forgot/ResetPassword, Events, Book, Bookings, Admin
-│   └── tests/                  # Frontend React Testing Library suites (18 files, 81 tests)
+│   └── tests/                  # Frontend React Testing Library suites (19 files, 85 tests)
 ├── docs/screenshots/           # Screenshot checklist & storage folder
 ├── prompts/                    # Exported AI chat transcript placeholders & redaction policy
 └── reports/                    # Saved Vitest test and V8 coverage outputs
@@ -185,11 +185,11 @@ Protected endpoints require `Authorization: Bearer <token>`. Error responses ret
 | `GET` | `/api/events` | Public | None |
 | `GET` | `/api/events/search` | Public | None |
 | `POST` | `/api/events` | Bearer JWT | `admin` |
-| `PATCH` | `/api/events/:id` | Bearer JWT | `admin` |
-| `PATCH` | `/api/events/:id/seats` | Bearer JWT | `admin` |
+| `PUT` / `PATCH` | `/api/events/:id` | Bearer JWT | `admin` |
+| `POST` | `/api/events/:id/add-seats` (alias `PATCH /api/events/:id/seats`) | Bearer JWT | `admin` |
 | `DELETE` | `/api/events/:id` | Bearer JWT | `admin` |
 | `GET` | `/api/bookings/me` | Bearer JWT | Authenticated (`user` / `admin`) |
-| `POST` | `/api/bookings` | Bearer JWT | Authenticated (`user` / `admin`) |
+| `POST` | `/api/events/:id/book` (alias `POST /api/bookings`) | Bearer JWT | Authenticated (`user` / `admin`) |
 | `POST` | `/api/bookings/:id/cancel` | Bearer JWT | Booking owner |
 
 ---
@@ -197,8 +197,8 @@ Protected endpoints require `Authorization: Bearer <token>`. Error responses ret
 ## Business Rules Implemented
 
 - **Unique Event Code:** Event codes are trimmed, uppercased, and enforced unique across create and update (`409 Conflict` if duplicated).
-- **Ticket Quantity Validation:** Ticket counts on booking (and added seats on `PATCH /api/events/:id/seats`) must be positive integers (`>= 1`).
-- **No Booking of Past Events:** `POST /api/bookings` and atomic `reserveSeats` enforce `startTime > now`; past events are rejected.
+- **Ticket Quantity Validation:** Ticket counts on booking (and added seats on `POST /api/events/:id/add-seats` / `PATCH /api/events/:id/seats`) must be positive integers (`>= 1`).
+- **No Booking of Past Events:** `POST /api/events/:id/book` / `POST /api/bookings` and atomic `reserveSeats` enforce `startTime > now`; past events are rejected.
 - **No Overbooking Under Concurrency:** `reserveSeats` uses an atomic `findOneAndUpdate` filter (`availableSeats: { $gte: tickets }`, `startTime: { $gt: now }`) before creating the booking record.
 - **Price Captured at Booking Time:** `booking.totalPrice` stores `event.price * tickets` at booking creation time so later event price edits do not mutate historical bookings.
 - **Owner-Only Cancellation Before Start:** Only the user who created the booking (`booking.userId === caller.userId`, not even other admins) can cancel it, and only while `event.startTime > now`.
@@ -209,7 +209,7 @@ Protected endpoints require `Authorization: Bearer <token>`. Error responses ret
 
 ## Testing & TDD
 
-Development followed the **Red -> Green -> Refactor** cycle across commits (`test:` -> `feat:` / `fix:` -> `refactor:`). See [TEST_REPORT.md](./TEST_REPORT.md) for full backend (`19` files, `127` tests) and frontend (`18` files, `81` tests) counts, coverage tables, and feature-to-test mappings.
+Development followed the **Red -> Green -> Refactor** cycle across commits (`test:` -> `feat:` / `fix:` -> `refactor:`). See [TEST_REPORT.md](./TEST_REPORT.md) for full backend (`20` files, `133` tests) and frontend (`19` files, `85` tests) counts, coverage tables, and feature-to-test mappings.
 
 **Honest Notes on Commit Granularity:**
 - Commit `2586790` (`feat: implement OTP core service, Mongoose store, and Brevo email provider`) combined `OtpService`, `OtpModel` / `MongooseOtpRepository`, `BrevoEmailService`, and `FakeEmailService` into a single `feat:` commit rather than splitting storage and email transport separately.

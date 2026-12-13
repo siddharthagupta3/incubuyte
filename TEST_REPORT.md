@@ -1,7 +1,7 @@
 # Test & Coverage Report
 
-- **Date:** 2026-12-12
-- **Overall Status:** All **208** automated tests across **37** test files pass (`0` failed, `0` skipped).
+- **Date:** 2026-12-13
+- **Overall Status:** All **218** automated tests across **39** test files pass (`0` failed, `0` skipped).
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Suite | Command | Test Files | Tests | Passed | Failed | Skipped | Raw Output |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **Backend** | `npm test` | 19 | 127 | 127 | 0 | 0 | [backend-test-output.txt](./reports/backend-test-output.txt) |
-| **Frontend** | `npm --prefix client test` | 18 | 81 | 81 | 0 | 0 | [frontend-test-output.txt](./reports/frontend-test-output.txt) |
-| **Total** | — | **37** | **208** | **208** | **0** | **0** | — |
+| **Backend** | `npm test` | 20 | 133 | 133 | 0 | 0 | [backend-test-output.txt](./reports/backend-test-output.txt) |
+| **Frontend** | `npm --prefix client test` | 19 | 85 | 85 | 0 | 0 | [frontend-test-output.txt](./reports/frontend-test-output.txt) |
+| **Total** | — | **39** | **218** | **218** | **0** | **0** | — |
 
 > **Test Environment Notes:**
 > - Backend integration tests run Express + Mongoose against `mongodb-memory-server` and inject `FakeEmailService` so tests never make network calls to Brevo or external databases.
@@ -23,12 +23,12 @@
 
 | Suite | Scope | Command | Stmts | Branch | Funcs | Lines | Raw Output |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| **Backend** | `src/**/*.ts` | `npx vitest run --coverage --coverage.reporter=text --coverage.include="src/**/*.ts"` | 93.09% | 88.40% | 97.81% | 93.09% | [backend-coverage.txt](./reports/backend-coverage.txt) |
-| **Frontend** | `client/src/**/*.{ts,tsx}` (excl. `src/tests/**`) | `cd client && npx vitest run --coverage --coverage.reporter=text --coverage.include="src/**/*.ts" --coverage.include="src/**/*.tsx" --coverage.exclude="src/tests/**"` | 87.29% | 79.90% | 63.57% | 87.29% | [frontend-coverage.txt](./reports/frontend-coverage.txt) |
+| **Backend** | `src/**/*.ts` | `npx vitest run --coverage --coverage.reporter=text --coverage.include="src/**/*.ts"` | 93.12% | 88.51% | 97.84% | 93.12% | [backend-coverage.txt](./reports/backend-coverage.txt) |
+| **Frontend** | `client/src/**/*.{ts,tsx}` (excl. `src/tests/**`) | `cd client && npx vitest run --coverage --coverage.reporter=text --coverage.include="src/**/*.ts" --coverage.include="src/**/*.tsx" --coverage.exclude="src/tests/**"` | 87.77% | 81.79% | 64.74% | 87.77% | [frontend-coverage.txt](./reports/frontend-coverage.txt) |
 
 **Notable uncovered modules/gaps reported by V8 coverage:**
 - **Backend:** `src/server.ts` (`0%` — process startup, `mongoose.connect`, and signal handling tested via runtime execution rather than unit tests) and `src/repositories/mongo-errors.ts` (`14.28%` — duplicate-key fallback branch).
-- **Frontend:** `client/src/main.tsx` (`0%` — React DOM mount entry), `client/src/components/EventFormModal.tsx` (`57.14%`), `client/src/pages/VerifyEmailPage.tsx` (`52.00%` — standalone route page covered primarily via `OtpVerificationForm` and `VerifyEmailFlow`), and `client/src/lib/api.ts` (`52.77%` — many HTTP endpoint helpers are mocked in component suites).
+- **Frontend:** `client/src/main.tsx` (`0%` — React DOM mount entry), `client/src/components/EventFormModal.tsx` (`57.14%`), `client/src/pages/VerifyEmailPage.tsx` (`52.00%` — standalone route page covered primarily via `OtpVerificationForm` and `VerifyEmailFlow`), and `client/src/lib/api.ts` (`61.14%` — many HTTP endpoint helpers are mocked in component suites).
 
 ---
 
@@ -56,6 +56,7 @@
 | Book Tickets & Concurrency Control | `POST /api/bookings` | [`tests/bookings.create.test.ts`](./tests/bookings.create.test.ts) | 9 |
 | My Bookings List | `GET /api/bookings/me` | [`tests/bookings.my-bookings.test.ts`](./tests/bookings.my-bookings.test.ts) | 4 |
 | Cancel Booking & Seat Return | `POST /api/bookings/:id/cancel` | [`tests/bookings.cancel.test.ts`](./tests/bookings.cancel.test.ts) | 7 |
+| PDF Route Aliases | `PUT /api/events/:id`, `POST /api/events/:id/add-seats`, `POST /api/events/:id/book` | [`tests/events.pdf-routes.test.ts`](./tests/events.pdf-routes.test.ts) | 6 |
 | Idempotent Seed & Relative Dates | `src/seed.ts` | [`tests/seed.test.ts`](./tests/seed.test.ts) | 6 |
 
 ### Frontend (`client/src/tests/`)
@@ -77,3 +78,4 @@
 | My Bookings & Cancellation UI | `/bookings`, `MyBookingsPage` | [`client/src/tests/MyBookingsPage.test.tsx`](./client/src/tests/MyBookingsPage.test.tsx) | 6 |
 | Mobile Responsive Layout Safeguards | `Navbar`, `OtpInput`, `App`, `Hero`, `AdminPage`, `EventCard`, `MyBookingsPage` | [`client/src/tests/MobileResponsive.test.tsx`](./client/src/tests/MobileResponsive.test.tsx) | 6 |
 | Mobile Hamburger Menu (`< md`) | `Navbar` | [`client/src/tests/NavbarMobileMenu.test.tsx`](./client/src/tests/NavbarMobileMenu.test.tsx) | 6 |
+| Expired JWT & `401` Session Cleanup | `AuthContext`, `client/src/lib/api.ts`, `ProtectedRoute` | [`client/src/tests/SessionExpiry.test.tsx`](./client/src/tests/SessionExpiry.test.tsx) | 4 |
