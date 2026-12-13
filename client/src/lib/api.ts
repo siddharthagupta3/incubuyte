@@ -43,19 +43,31 @@ export function storeToken(token: string | null): void {
   }
 }
 
-export function isTokenExpired(token: string): boolean {
+function decodeJwtPayload(token: string): { exp?: unknown } | null {
   const parts = token.split('.');
   if (parts.length !== 3) {
-    return false;
+    return null;
   }
   try {
     const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
     const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
-    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+    return JSON.parse(atob(padded)) as { exp?: unknown };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Returns true if a 3-part JWT has a numeric `exp` claim that has passed.
+ * Opaque non-JWT test tokens return false.
+ */
+export function isTokenExpired(token: string): boolean {
+  const payload = decodeJwtPayload(token);
+  return (
+    payload !== null &&
+    typeof payload.exp === 'number' &&
+    payload.exp * 1000 <= Date.now()
+  );
 }
 
 let unauthorizedHandler: (() => void) | null = null;

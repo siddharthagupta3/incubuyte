@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, type MemoryRouterProps } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { BookEventPage } from '../pages/BookEventPage';
@@ -48,6 +49,25 @@ function LoginProbe() {
   );
 }
 
+function renderProtectedBooking(
+  initialEntry: NonNullable<MemoryRouterProps['initialEntries']>[number] = '/events/e1/book',
+  bookingElement: ReactNode = <div>Booking Page</div>
+) {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginProbe />} />
+          <Route
+            path="/events/:id/book"
+            element={<ProtectedRoute>{bookingElement}</ProtectedRoute>}
+          />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
+
 describe('Session expiry & 401 token cleanup on protected booking actions', () => {
   const originalAdapter = apiClient.defaults.adapter;
 
@@ -63,23 +83,7 @@ describe('Session expiry & 401 token cleanup on protected booking actions', () =
   it('redirects to /login and clears user when incubyte.token is missing on load', () => {
     localStorage.setItem('incubyte.user', JSON.stringify(demoUser));
 
-    render(
-      <MemoryRouter initialEntries={['/events/e1/book']}>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginProbe />} />
-            <Route
-              path="/events/:id/book"
-              element={
-                <ProtectedRoute>
-                  <div>Booking Page</div>
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderProtectedBooking();
 
     expect(screen.getByText('Login Screen')).toBeInTheDocument();
     expect(screen.getByTestId('login-from')).toHaveTextContent('/events/e1/book');
@@ -92,23 +96,7 @@ describe('Session expiry & 401 token cleanup on protected booking actions', () =
     localStorage.setItem('incubyte.token', expiredJwt);
     localStorage.setItem('incubyte.user', JSON.stringify(demoUser));
 
-    render(
-      <MemoryRouter initialEntries={['/events/e1/book']}>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginProbe />} />
-            <Route
-              path="/events/:id/book"
-              element={
-                <ProtectedRoute>
-                  <div>Booking Page</div>
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderProtectedBooking();
 
     expect(screen.getByText('Login Screen')).toBeInTheDocument();
     expect(screen.getByTestId('login-from')).toHaveTextContent('/events/e1/book');
@@ -130,22 +118,9 @@ describe('Session expiry & 401 token cleanup on protected booking actions', () =
       data: { error: 'Invalid or expired token' },
     });
 
-    render(
-      <MemoryRouter initialEntries={[{ pathname: '/events/e1/book', state: { event: sampleEvent } }]}>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginProbe />} />
-            <Route
-              path="/events/:id/book"
-              element={
-                <ProtectedRoute>
-                  <BookEventPage />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </AuthProvider>
-      </MemoryRouter>
+    renderProtectedBooking(
+      { pathname: '/events/e1/book', state: { event: sampleEvent } },
+      <BookEventPage />
     );
 
     await user.click(screen.getByRole('button', { name: /confirm demo payment/i }));

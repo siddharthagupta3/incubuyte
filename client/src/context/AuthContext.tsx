@@ -37,17 +37,22 @@ const AuthContext = createContext<AuthState | null>(null);
 
 const USER_KEY = 'incubyte.user';
 
+function clearStoredSession(): void {
+  storeToken(null);
+  localStorage.removeItem(USER_KEY);
+}
+
 function readStoredUser(): PublicUser | null {
   try {
     const token = getStoredToken();
     if (!token || isTokenExpired(token)) {
-      storeToken(null);
-      localStorage.removeItem(USER_KEY);
+      clearStoredSession();
       return null;
     }
     const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as PublicUser) : null;
   } catch {
+    clearStoredSession();
     return null;
   }
 }
@@ -89,8 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    storeToken(null);
-    localStorage.removeItem(USER_KEY);
+    clearStoredSession();
     setUser(null);
   }, []);
 
